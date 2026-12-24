@@ -1,0 +1,63 @@
+'use client'
+
+import { useEffect, useRef } from 'react'
+import { ICONS, Icon } from '@/components/ui'
+import { NOTES, NOTES_INTRO, type NoteBlock } from '@/content/design-notes'
+
+function Block({ block: b }: { block: NoteBlock }) {
+  if (b.kind === 'list')
+    return <ul className="list-disc space-y-1.5 pl-5 marker:text-faint">{b.items.map((i) => <li key={i}>{i}</li>)}</ul>
+  if (b.kind === 'compare')
+    return (
+      <figure>
+        <figcaption className="mb-2 font-medium text-ink">{b.caption}</figcaption>
+        <div className="grid grid-cols-2 gap-2">
+          {([['修改前', b.before], ['修改后', b.after]] as const).map(([label, src]) => (
+            <a key={src} href={`/notes/${src}`} target="_blank" rel="noreferrer" className="block text-[13px] text-muted hover:text-ink">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={`/notes/${src}`} alt={`${label}：${b.caption}`} width={1100} height={643} loading="lazy" className="mb-1 w-full rounded-md border border-line" />
+              {label}（点开看大图）
+            </a>
+          ))}
+        </div>
+      </figure>
+    )
+  return /^\d\. /.test(b.text) ? <h4 className="pt-1 font-semibold text-ink">{b.text}</h4> : <p>{b.text}</p>
+}
+
+/** Native dialog: focus stays inside and Esc closes it. */
+export function NotesDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    if (open) ref.current?.showModal()
+    else ref.current?.close()
+  }, [open])
+
+  return (
+    <dialog
+      ref={ref}
+      onClose={onClose}
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+      aria-label="设计与迭代说明"
+      className="drawer m-0 ml-auto h-dvh max-h-none w-[640px] max-w-[92vw] border-l border-line bg-panel p-0 text-ink backdrop:bg-black/50"
+    >
+      <div className="flex h-full flex-col">
+        <header className="flex h-14 shrink-0 items-center justify-between border-b border-line px-6">
+          <h2 className="text-[15px] font-semibold">设计与迭代说明</h2>
+          <button aria-label="关闭说明" onClick={onClose} className="-mr-2 rounded-lg p-2 text-muted hover:bg-raised hover:text-ink">
+            <Icon d={ICONS.close} />
+          </button>
+        </header>
+        <div className="thin-scroll flex-1 space-y-8 overflow-y-auto px-6 py-6 text-sm leading-[1.8] text-[#C7D3DC]">
+          <p className="text-[15px] text-ink">{NOTES_INTRO}</p>
+          {NOTES.map((s) => (
+            <section key={s.title} className="space-y-3">
+              <h3 className="text-base font-semibold text-ink">{s.title}</h3>
+              {s.blocks.map((b, i) => <Block key={i} block={b} />)}
+            </section>
+          ))}
+        </div>
+      </div>
+    </dialog>
+  )
+}

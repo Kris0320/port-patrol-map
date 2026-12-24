@@ -5,12 +5,14 @@ import { ChatPanel } from '@/components/chat/ChatPanel'
 import { MapView } from '@/components/map/MapView'
 import { ICONS, Icon } from '@/components/ui'
 import { StoreProvider } from '@/lib/store'
+import { NotesDrawer } from './NotesDrawer'
 import { TopBar } from './TopBar'
 
 const PANEL = 392
 
 export function Workspace() {
   const [open, setOpen] = useState(true)
+  const [notes, setNotes] = useState(false)
   const input = useRef<HTMLTextAreaElement>(null)
 
   const focusInput = () => {
@@ -22,7 +24,8 @@ export function Workspace() {
     <StoreProvider>
       <main className="relative h-dvh overflow-hidden">
         <MapView insets={{ top: 72, right: open ? PANEL + 32 : 16, bottom: 56, left: 16 }} onAddContext={focusInput} />
-        <TopBar onNotes={() => {}} />
+        <TopBar onNotes={() => setNotes(true)} />
+        <NotesDrawer open={notes} onClose={() => setNotes(false)} />
         {/* Hidden, not unmounted, so typed text and scroll position survive. */}
         <div className={open ? '' : 'hidden'}>
           <ChatPanel inputRef={input} onCollapse={() => setOpen(false)} />

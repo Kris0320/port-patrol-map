@@ -1,6 +1,6 @@
 // Capture every task state at a fixed size, so versions can be compared.
 // Drives the installed Chrome over its debugging protocol; needs Node 22, no packages.
-// PART: plan (01-09), recover (10-15) or end (16-17). Run them in parallel; each takes under a minute.
+// PART: plan (01-09), recover (10-15), end (16-17) or notes (18). Run them in parallel; each takes under a minute.
 // Usage: [PART=plan] [SIZE=1440x900] node scripts/capture.mjs <output-dir> [url]
 import { spawn } from 'node:child_process'
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
@@ -124,6 +124,11 @@ const parts = {
     await click('button', '结束任务并记录断点', 900)
     await shot('17-ended-with-breakpoint')
   },
+}
+
+parts.notes = async () => {
+  await click("header button", "设计与迭代说明", 900)
+  await shot("18-notes")
 }
 
 try {

@@ -38,3 +38,6 @@ body {
 }
 
 .thin-scroll { scrollbar-width: thin; scrollbar-color: #2c3b49 transparent; }
+
+@keyframes slide-in { from { transform: translateX(24px); opacity: 0; } }
+.drawer[open] { animation: slide-in 220ms ease-out; }
