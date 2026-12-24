@@ -1,11 +1,12 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Battery, Connection, RING, RING_DIM } from '@/components/device'
 import { STYLE } from '@/components/styles'
 import { ICONS, Icon } from '@/components/ui'
 import { COLORS } from '@/lib/colors'
 import { distToPolygon, insidePolygon } from '@/lib/geo'
+import { placeCard, type Rect } from '@/lib/placement'
 import { MODE_LABEL, connectionOf, currentRoute, progressInfo, PHASE_LABEL, emphasised, formatStart, mapTag, sameRef } from '@/lib/rules'
 import { useStore } from '@/lib/store'
 import type { Device, EntityRef, Execution, Point } from '@/types/schema'
@@ -20,7 +21,7 @@ const toPath = (pts: Point[]) => pts.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixe
 
 export function MapView({ insets, onAddContext }: { insets: Insets; onAddContext: () => void }) {
   const { state, dispatch, now } = useStore()
-  const { ref, cam, size, center, project, flyTo, flyToBox, shows, home, zoomAt } = useCamera(insets)
+  const { ref, cam, size, center, project, projectGoal, flyTo, flyToBox, shows, home, zoomAt } = useCamera(insets)
   const { devices, zone, selected, focus } = state
 
   useEffect(() => {
@@ -66,7 +67,32 @@ export function MapView({ insets, onAddContext }: { insets: Insets; onAddContext
     m: Math.round(distToPolygon(selectedDevice.position, zone.polygon)),
   }
 
-  const anchor = selectedDevice ? project(selectedDevice.position) : selected ? zonePts[zonePts.length - 1] : null
+  // The card is placed for where the camera is going, so it does not jump during a flight.
+  const card = useRef<HTMLDivElement>(null)
+  const [cardH, setCardH] = useState(240)
+  useLayoutEffect(() => { if (card.current) setCardH(card.current.offsetHeight) })
+  const cardAt = () => {
+    const zoneGoal = zone.polygon.map(projectGoal)
+    const marker = (d: Device): Rect => {
+      const p = projectGoal(d.position)
+      const w = d.batterySource === 'last_reported' ? 164 : 124
+      return { x: p.x - w / 2, y: p.y - 26, w, h: mapTag(state, d) ? 108 : 78 }
+    }
+    const xs = zoneGoal.map((p) => p.x)
+    const ys = zoneGoal.map((p) => p.y)
+    const zoneBox = { x: Math.min(...xs), y: Math.min(...ys) - 34, w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) + 34 }
+    const free = { x: insets.left, y: insets.top, w: size.w - insets.left - insets.right - 16, h: size.h - insets.top - insets.bottom }
+    return placeCard(selectedDevice ? marker(selectedDevice) : zoneBox, { w: CARD_W, h: cardH }, free, {
+      zone: zoneGoal,
+      route: route ? route.path.map(projectGoal) : [],
+      waypoints: route ? route.waypoints.map(projectGoal) : [],
+      others: [
+        ...devices.filter((d) => d !== selectedDevice).map(marker),
+        { x: size.w - insets.right - 40, y: size.h - 126, w: 40, h: 126 }, // zoom buttons
+      ],
+    })
+  }
+  const spot = cam && selected ? cardAt() : null
   const scale = scaleBar(cam?.k ?? 1)
 
   return (
@@ -140,15 +166,12 @@ export function MapView({ insets, onAddContext }: { insets: Insets; onAddContext
             )
           })}
 
-          {anchor && selected && (
+          {spot && selected && (
             <div
+              ref={card}
               className="absolute left-0 top-0 z-10 cursor-default"
               onPointerDown={(e) => e.stopPropagation()}
-              style={{
-                transform: selectedDevice
-                  ? `translate(${cardX(anchor.x, 78, size.w - insets.right)}px, ${clamp(anchor.y - 80, insets.top, size.h - 260)}px)`
-                  : `translate(${clamp(anchor.x - 60, 16, size.w - insets.right - CARD_W - 16)}px, ${clamp(anchor.y + 14, insets.top, size.h - 200)}px)`,
-              }}
+              style={{ transform: `translate(${spot.x}px, ${spot.y}px)` }}
             >
               <DetailCard key={selected.id} target={selected} onAdd={onAddContext} />
             </div>
@@ -220,10 +243,6 @@ const MapButton = ({ label, icon, onClick }: { label: string; icon: string; onCl
     <Icon d={icon} />
   </button>
 )
-
-/** Beside the object, never on top of its status label: left first, right if there is no room. */
-const cardX = (x: number, gap: number, limit: number) =>
-  clamp(x - gap - CARD_W >= 16 ? x - gap - CARD_W : x + gap, 16, limit - CARD_W - 16)
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v))
 

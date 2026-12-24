@@ -128,6 +128,8 @@ export type AppState = {
   context: EntityRef[]
   analysis: Analysis | null
   draft: TaskDraft | null
+  /** Last device switch in the task card. `seq` tells whether it came after a given message. */
+  switched: { id: Device['id']; seq: number } | null
   execution: Execution
   /** Demo switch: whether device drops offline halfway through the patrol. */
   scenario: 'normal' | 'offline'

@@ -19,6 +19,7 @@ export const initialState: AppState = {
   devices: DEVICES,
   zone: ZONE,
   selected: null,
+  switched: null,
   context: [],
   analysis: null,
   draft: null,
@@ -140,7 +141,12 @@ export function reducer(s: AppState, a: Action): AppState {
       return fx?.focus ? reducer(next, { type: 'focus', target: fx.focus }) : next
     }
     case 'patchDraft':
-      return s.draft && s.execution.phase === 'idle' ? { ...s, draft: { ...s.draft, ...a.patch } } : s
+      if (!s.draft || s.execution.phase !== 'idle') return s
+      return {
+        ...s,
+        draft: { ...s.draft, ...a.patch },
+        switched: a.patch.deviceId ? { id: a.patch.deviceId, seq: s.seq } : s.switched,
+      }
     case 'confirm': {
       const route = currentRoute(s)
       // The button is disabled too, but the rule lives here.

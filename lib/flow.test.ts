@@ -84,6 +84,16 @@ test('a bare "why" with no device in the chat uses the task card', () => {
   assert.equal(respond('为什么', [], initialState, NOW).effects, undefined)
 })
 
+test('a bare "why" follows the last device switch in the task card', () => {
+  const asked = say(say(say(initialState, SAMPLE_REQUEST), '立即'), '为什么不能派设备B？')
+  const switched = reducer(asked, { type: 'patchDraft', patch: { deviceId: 'C' } })
+  assert.match(names(respond('为什么', [], switched, NOW)), /^设备C 不能派：离线/)
+  // Asking about device B again makes B the latest one.
+  assert.match(names(respond('为什么', [], say(switched, '为什么不能派设备B？'), NOW)), /^设备B 不能派/)
+  // Changing something else in the card does not change the subject.
+  assert.match(names(respond('为什么', [], reducer(asked, { type: 'patchDraft', patch: { mode: 'perimeter' } }), NOW)), /^设备B/)
+})
+
 test('an unclear question never offers a new screening while a task is waiting', () => {
   const s = say(say(initialState, SAMPLE_REQUEST), '立即')
   for (const text of ['今天天气怎么样', '安排一下']) {

@@ -30,14 +30,17 @@ function mentioned(text: string, context: EntityRef[]): EntityRef[] {
   return refs.filter((r, i) => refs.findIndex((o) => o.kind === r.kind && o.id === r.id) === i)
 }
 
-/** For a bare "why?": the devices in the latest message that names any, else the one chosen in the task card. */
+/** For a bare "why?": the device that came up last, in the chat or by switching in the task card. */
 function lastDiscussed(s: AppState): EntityRef[] {
+  const switched = s.draft && s.switched
   for (const m of [...s.messages].reverse()) {
+    if (switched && m.id < switched.seq) break
     const refs: EntityRef[] = m.role === 'user' ? mentioned(m.text, m.context) : m.reply.segments.filter((x): x is EntityRef => typeof x !== 'string')
     const devices = refs.filter((r, i) => r.kind === 'device' && refs.findIndex((o) => o.id === r.id) === i)
     if (devices.length) return devices
   }
-  return s.draft ? [{ kind: 'device', id: s.draft.deviceId }] : []
+  const id = switched ? switched.id : s.draft?.deviceId
+  return id ? [{ kind: 'device', id }] : []
 }
 
 function listDevices(refs: EntityRef[]): Segment[] {

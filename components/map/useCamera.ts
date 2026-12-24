@@ -142,10 +142,13 @@ export function useCamera(insets: Insets) {
     }
   }, [set, zoomAt])
 
-  const project = (p: Point): Point => ({
-    x: (p.x - (cam?.x ?? 0)) * (cam?.k ?? 1) + center.x,
-    y: (p.y - (cam?.y ?? 0)) * (cam?.k ?? 1) + center.y,
+  const view = (c: Camera | null) => (p: Point): Point => ({
+    x: (p.x - (c?.x ?? 0)) * (c?.k ?? 1) + center.x,
+    y: (p.y - (c?.y ?? 0)) * (c?.k ?? 1) + center.y,
   })
+  const project = view(cam)
+  /** Same, for where the camera will be after the current flight. */
+  const projectGoal = view(goal.current)
 
-  return { ref, cam, size, center, project, flyTo, flyToBox, shows, home, zoomAt }
+  return { ref, cam, size, center, project, projectGoal, flyTo, flyToBox, shows, home, zoomAt }
 }
