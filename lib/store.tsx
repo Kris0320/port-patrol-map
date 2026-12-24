@@ -1,7 +1,7 @@
 'use client'
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState } from 'react'
-import type { AIReply, AppState, Device, EntityRef, Execution, Segment, TaskDraft } from '@/types/schema'
+import type { AIReply, AppState, Device, EntityRef, ExecEvent, Execution, Segment, TaskDraft } from '@/types/schema'
 import { DEVICES, ZONE } from '@/data/seed'
 import { pointAlong } from './geo'
 import { respond } from './mock-ai'
@@ -57,6 +57,13 @@ const say = (s: AppState, reply: AIReply): AppState => ({
   seq: s.seq + 1,
 })
 
+/** Adds a step to the execution record. The segments hold its details. */
+const log = (s: AppState, kind: ExecEvent['kind'], title: string, reply: AIReply): AppState => ({
+  ...s,
+  messages: [...s.messages, { id: s.seq, role: 'ai', reply, taskId: s.draft!.id, event: { kind, title } }],
+  seq: s.seq + 1,
+})
+
 const updateTaskDevice = (s: AppState, patch: Partial<Device>): AppState => ({
   ...s,
   devices: s.devices.map((d) => (d.id === s.draft!.deviceId ? { ...d, ...patch } : d)),
@@ -77,7 +84,7 @@ function tick(s: AppState, dt: number, now: number): AppState {
 
   if (phase === 'transit')
     return flown >= route.transitM
-      ? say(setPhase(next, { phase: 'inspecting' }), { segments: [ref, ' 已到达 ', { kind: 'zone', id: 'zoneA' }, '，开始巡检。'] })
+      ? log(setPhase(next, { phase: 'inspecting' }), 'arrived', '开始巡检', { segments: [ref, ' 已到达 ', { kind: 'zone', id: 'zoneA' }] })
       : next
 
   // The link drops once per demo, so a resumed or reassigned patrol can finish.
@@ -87,14 +94,13 @@ function tick(s: AppState, dt: number, now: number): AppState {
       connection: 'offline',
       batterySource: 'last_reported',
     })
-    return say({ ...lost, selected: null, dropped: device.id }, {
-      segments: [ref, ` 在 ${clock(now)} 离线，巡检中断。\n最后位置：${info.between}，航线已飞 ${info.percent}%。\n离线期间无法向它下发指令。${replacementNote(lost)}`],
-      recovery: true,
+    return log({ ...lost, selected: null, dropped: device.id }, 'lost', '设备离线，巡检中断', {
+      segments: [ref, ` 在 ${clock(now)} 离线\n最后位置：${info.between}，航线已飞 ${info.percent}%\n离线期间无法向它下发指令。${replacementNote(lost)}`],
     })
   }
   if (p === 1)
-    return say(setPhase(next, { phase: 'completed' }), {
-      segments: [ref, ` 已完成 A区巡检，走完 ${route.waypoints.length} 个航点，剩余电量 ${device.battery}%。设备停在最后一个位置，返程需另行安排。`],
+    return log(setPhase(next, { phase: 'completed' }), 'completed', '巡检完成', {
+      segments: [`走完 ${route.waypoints.length} 个航点，剩余电量 ${device.battery}%。设备停在最后一个位置，返程需另行安排`],
     })
   return next
 }
@@ -151,7 +157,7 @@ export function reducer(s: AppState, a: Action): AppState {
       const route = currentRoute(s)
       // The button is disabled too, but the rule lives here.
       if (s.execution.phase !== 'idle' || !route || preflight(s, a.now).length) return s
-      return say(
+      return log(
         {
           ...s,
           selected: null,
@@ -163,6 +169,8 @@ export function reducer(s: AppState, a: Action): AppState {
             breakpoint: null,
           },
         },
+        'confirmed',
+        '任务已确认',
         { segments: confirmation(s.draft!, route, a.now) },
       )
     }
@@ -170,7 +178,7 @@ export function reducer(s: AppState, a: Action): AppState {
       return s.execution.phase === 'scheduled' ? setPhase(s, { phase: 'dispatching' }) : s
     case 'dispatched':
       return s.execution.phase === 'dispatching'
-        ? say(setPhase(s, { phase: 'transit' }), { segments: ['任务已送达，', { kind: 'device', id: s.draft!.deviceId }, ' 正飞往 ', { kind: 'zone', id: 'zoneA' }, '。'] })
+        ? log(setPhase(s, { phase: 'transit' }), 'delivered', '任务已送达', { segments: [{ kind: 'device', id: s.draft!.deviceId }, ' 正飞往 ', { kind: 'zone', id: 'zoneA' }] })
         : s
     case 'tick':
       return tick(s, a.dt, a.now)
@@ -178,29 +186,31 @@ export function reducer(s: AppState, a: Action): AppState {
       return s.execution.phase === 'link_lost' ? setPhase(s, { phase: 'reconnecting' }) : s
     case 'reconnected':
       return s.execution.phase === 'reconnecting'
-        ? say(updateTaskDevice(setPhase(s, { phase: 'inspecting' }), { connection: 'online', batterySource: 'live' }), {
-            segments: [{ kind: 'device', id: s.draft!.deviceId }, ` 已重新连接，从断点继续巡检，预计还需 ${formatDuration(progressInfo(s.execution)!.leftSec)}。`],
+        ? log(updateTaskDevice(setPhase(s, { phase: 'inspecting' }), { connection: 'online', batterySource: 'live' }), 'reconnected', '已重新连接', {
+            segments: [{ kind: 'device', id: s.draft!.deviceId }, ` 从断点继续巡检，预计还需 ${formatDuration(progressInfo(s.execution)!.leftSec)}`],
           })
         : s
     case 'endTask': {
       if (s.execution.phase !== 'link_lost') return s
       const info = progressInfo(s.execution)!
       const next = replacements(s)
-      return say(setPhase(s, { phase: 'ended' }), {
+      return log(setPhase(s, { phase: 'ended' }), 'ended', '任务已结束', {
         segments: [
-          `任务已在 ${clock(a.now)} 结束。断点记录：${info.between}，航线已飞 ${info.percent}%，离线时间 ${clock(s.execution.breakpoint!.at)}。\n`,
+          `${clock(a.now)} 结束。断点记录：${info.between}，航线已飞 ${info.percent}%，离线时间 ${clock(s.execution.breakpoint!.at)}\n`,
           { kind: 'device', id: s.draft!.deviceId },
-          ' 仍然离线，请安排人员到最后已知位置查看。',
-          ...(next.length ? ['\n', ...next.flatMap((d, i): Segment[] => [i ? '、' : '', { kind: 'device', id: d.id }]), ' 仍符合原来的条件，可以重新巡检整个 A区。'] : []),
+          ' 仍然离线，请安排人员到最后已知位置查看',
+          ...(next.length ? ['\n', ...next.flatMap((d, i): Segment[] => [i ? '、' : '', { kind: 'device', id: d.id }]), ' 仍符合原来的条件，可以重新巡检整个 A区'] : []),
         ],
         suggestion: next.length ? rearrangeRequest(s) : undefined,
       })
     }
     case 'setScenario':
       return { ...s, scenario: a.scenario }
-    case 'cancelTask':
-      if (!['idle', 'scheduled'].includes(s.execution.phase)) return s
-      return say({ ...s, draft: null, analysis: null, execution: idle }, { segments: ['任务已取消。'] })
+    case 'cancelTask': {
+      const cleared = { draft: null, analysis: null, execution: idle }
+      if (s.execution.phase === 'idle') return say({ ...s, ...cleared }, { segments: ['任务已取消。'] })
+      return s.execution.phase === 'scheduled' ? { ...log(s, 'cancelled', '任务已取消', { segments: [] }), ...cleared } : s
+    }
     case 'reset':
       return { ...initialState, seq: s.seq, scenario: s.scenario }
   }

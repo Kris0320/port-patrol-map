@@ -117,8 +117,8 @@ export function replacementNote(s: AppState): string {
   const min = s.analysis!.minBattery
   const able = replacements(s)
   const others = s.devices.filter((d) => d.id !== s.draft!.deviceId).map((d) => ({ d, v: checkDevice(d, min) }))
-  if (able.length) return `${able.map((d) => d.name).join('、')} 符合条件，可以先结束本次任务，再重新安排。`
-  return `${others.map(({ d, v }) => `${d.name} ${v.code === 'offline' ? '离线' : `电量 ${d.battery}%，低于你要求的 ${min}%`}`).join('，')}，都不能接替。`
+  if (able.length) return `${able.map((d) => d.name).join('、')} 符合条件，可以先结束本次任务，再重新安排`
+  return `${others.map(({ d, v }) => `${d.name} ${v.code === 'offline' ? '离线' : `电量 ${d.battery}%，低于你要求的 ${min}%`}`).join('，')}，都不能接替`
 }
 
 export function batteryLabel(d: Device) {
@@ -186,11 +186,10 @@ export function formatStart(t: StartTime | null, now: number): string {
 /** The final task in words. Built from the draft itself, so it cannot repeat an outdated choice. */
 export function confirmation(t: TaskDraft, route: Route, now: number): Segment[] {
   return [
-    '任务已确认：',
     { kind: 'device', id: t.deviceId },
     ' 巡检 ',
     { kind: 'zone', id: t.zoneId },
-    `，${t.startTime?.type === 'now' ? '立即开始' : `${formatStart(t.startTime, now)} 开始`}，${MODE_LABEL[t.mode]}巡检。航线 ${formatMeters(route.lengthM)}，预计 ${formatDuration(route.etaSec)}，不含返程。`,
+    `，${t.startTime?.type === 'now' ? '立即开始' : `${formatStart(t.startTime, now)} 开始`}，${MODE_LABEL[t.mode]}，${formatMeters(route.lengthM)}，约 ${formatDuration(route.etaSec)}，不含返程`,
   ]
 }
 
@@ -204,9 +203,12 @@ export function startAt(h: number, m: number, now: number): StartTime {
 
 export const startIn = (minutes: number, now: number): StartTime => ({ type: 'at', ts: now + minutes * 60_000 })
 
+/** Keeps a number and its unit on one line. */
+const NB = '\u00a0'
+
 export function formatDuration(sec: number) {
   const s = Math.round(sec)
-  return `${Math.floor(s / 60)} 分 ${pad(s % 60)} 秒`
+  return `${Math.floor(s / 60)}${NB}分${NB}${pad(s % 60)}${NB}秒`
 }
 
-export const formatMeters = (m: number) => (m >= 1000 ? `${(m / 1000).toFixed(2)} km` : `${Math.round(m)} m`)
+export const formatMeters = (m: number) => (m >= 1000 ? `${(m / 1000).toFixed(2)}${NB}km` : `${Math.round(m)}${NB}m`)

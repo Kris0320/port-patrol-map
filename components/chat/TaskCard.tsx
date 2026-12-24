@@ -21,13 +21,10 @@ const Charge = ({ device }: { device: Device }) => <span className={useBatteryTo
 /** Holds no copy of the task: every value is read from the shared draft. */
 export function TaskCard({ taskId }: { taskId: string }) {
   const { state, dispatch, now } = useStore()
-  const { draft, execution } = state
+  const { draft } = state
 
   if (!draft || draft.id !== taskId)
     return <p className="text-[13px] text-muted">这个任务已取消或被新任务替换。</p>
-
-  if (execution.phase !== 'idle')
-    return <p className="text-[13px] text-muted">任务已确认，执行状态在对话顶部。</p>
 
   const device = state.devices.find((d) => d.id === draft.deviceId)!
   const route = currentRoute(state)

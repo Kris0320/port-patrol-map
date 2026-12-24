@@ -33,6 +33,9 @@ body {
 }
 .rise { animation: rise 200ms ease-out; }
 
+@keyframes fade { from { opacity: 0; } }
+.fade { animation: fade 160ms ease-out; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
 }

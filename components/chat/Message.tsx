@@ -1,12 +1,12 @@
 'use client'
 
-import { STYLE } from '@/components/styles'
+import { isEvent } from '@/lib/record'
 import { refName } from '@/lib/rules'
 import { useStore } from '@/lib/store'
 import type { AppState, ChatMessage } from '@/types/schema'
 import { AnalysisCard } from './AnalysisCard'
-import { EntityChip } from './EntityChip'
 import { PromptOption } from './PromptOption'
+import { Segments } from './Segments'
 import { TaskCard } from './TaskCard'
 import { TimePicker } from './TimePicker'
 
@@ -15,7 +15,7 @@ const latestTaskCard = (s: AppState) =>
   s.messages.reduce<number | null>((id, m) => (m.role === 'ai' && m.reply.showTask ? m.id : id), null)
 
 export function Message({ message: m }: { message: ChatMessage }) {
-  const { state, send, dispatch } = useStore()
+  const { state, send } = useStore()
 
   if (m.role === 'user')
     return (
@@ -30,27 +30,19 @@ export function Message({ message: m }: { message: ChatMessage }) {
   const { reply } = m
   // Derived, so the options stay available even if the user asks something else first.
   const waiting = state.draft?.startTime === null && m.id === state.messages[state.messages.length - 1].id
+  // Once confirmed, the execution record takes over from the card.
+  const confirmed = state.messages.some((x) => isEvent(x) && x.taskId === m.taskId)
   return (
     <div className="rise space-y-2.5">
       {reply.analysis && <AnalysisCard analysis={reply.analysis} />}
       <p className="whitespace-pre-line text-sm leading-[1.75]">
-        {reply.segments.map((s, i) => (typeof s === 'string' ? s : <EntityChip key={i} target={s} />))}
+        <Segments segments={reply.segments} />
       </p>
       {waiting && <TimePicker value={null} onPick={(_, label) => send(label)} />}
-      {reply.showTask && m.taskId && (
+      {reply.showTask && m.taskId && !confirmed && (
         latestTaskCard(state) === m.id
           ? <TaskCard taskId={m.taskId} />
           : <p className="text-[13px] text-muted">任务卡已移到下方最新一条。</p>
-      )}
-      {reply.recovery && state.execution.phase === 'link_lost' && m.taskId === state.draft?.id && (
-        <div className="flex gap-2">
-          <button onClick={() => dispatch({ type: 'reconnect' })} className={`h-10 flex-1 rounded-lg text-sm font-semibold ${STYLE.primary}`}>
-            尝试重连
-          </button>
-          <button onClick={() => dispatch({ type: 'endTask', now: Date.now() })} className={`h-10 rounded-lg px-3 text-sm ${STYLE.secondary}`}>
-            结束任务并记录断点
-          </button>
-        </div>
       )}
       {reply.suggestion && (
         <PromptOption text={reply.suggestion} onSend={send} />

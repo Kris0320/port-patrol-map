@@ -28,7 +28,7 @@ test('text is at least 4.5:1', () => {
     ['user message', C.ink, C.bubble],
     ['user message context', C.soft, C.bubble],
     ['neutral tag', C.soft, C.field],
-    ...[C.panel, C.raised, C.label].flatMap((bg): Pair[] => [
+    ...[C.panel, C.raised, C.label, C.dangerPanel].flatMap((bg): Pair[] => [
       [`secondary button on ${bg}`, C.ink, blend(C.ink, bg, LIFT.rest)],
       [`secondary button hover on ${bg}`, C.ink, blend(C.ink, bg, LIFT.hover)],
       [`muted arrow in a prompt on ${bg}`, C.muted, blend(C.ink, bg, LIFT.rest)],

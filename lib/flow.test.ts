@@ -162,7 +162,7 @@ test('the confirmation repeats the edited task, not the earlier chat', () => {
   const last = s.messages[s.messages.length - 1]
   assert.ok(last.role === 'ai')
   const text = last.reply.segments.filter((x) => typeof x === 'string').join('')
-  assert.match(text, /今天 16:00 开始，沿边环绕巡检.*不含返程/)
+  assert.match(text, /今天 16:00 开始，沿边环绕，.*不含返程/)
 })
 
 const execute = (s: AppState) => {

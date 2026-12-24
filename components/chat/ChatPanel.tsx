@@ -4,9 +4,11 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { STYLE } from '@/components/styles'
 import { ICONS, Icon } from '@/components/ui'
 import { PROMPTS } from '@/data/seed'
+import { groupChat } from '@/lib/record'
 import { refName } from '@/lib/rules'
 import { useStore } from '@/lib/store'
 import type { AppState } from '@/types/schema'
+import { ExecutionRecord } from './ExecutionRecord'
 import { Message } from './Message'
 import { MissionPanel } from './MissionPanel'
 import { PromptOption } from './PromptOption'
@@ -103,7 +105,7 @@ export function ChatPanel({ inputRef, onCollapse }: { inputRef: RefObject<HTMLTe
             <p className="text-[13px] leading-relaxed text-muted">也可以先点地图上的设备或 A区，加入对话后再提问。</p>
           </div>
         )}
-        {state.messages.map((m) => <Message key={m.id} message={m} />)}
+        {groupChat(state.messages).map((x) => x.kind === 'record' ? <ExecutionRecord key={x.id} events={x.events} /> : <Message key={x.message.id} message={x.message} />)}
         {state.pending && <p className="animate-pulse text-sm text-muted">正在核对设备数据…</p>}
         </div>
       </div>

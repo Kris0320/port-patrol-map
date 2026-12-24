@@ -104,8 +104,6 @@ export const AIReplySchema = z.object({
   analysis: AnalysisSchema.optional(),
   showTask: z.boolean().optional(),
   suggestion: z.string().optional(),
-  /** Shows the recovery actions, but only while the link is actually lost. */
-  recovery: z.boolean().optional(),
   effects: z
     .object({
       newDraft: TaskDraftSchema.omit({ id: true }).optional(),
@@ -117,9 +115,15 @@ export const AIReplySchema = z.object({
 })
 export type AIReply = z.infer<typeof AIReplySchema>
 
-export type ChatMessage =
-  | { id: number; role: 'user'; text: string; context: EntityRef[] }
-  | { id: number; role: 'ai'; reply: AIReply; taskId: string | null }
+/** Something the task did. Written by the app, not by the model, so a reply cannot claim that a step happened. */
+export type ExecEvent = {
+  kind: 'confirmed' | 'delivered' | 'arrived' | 'lost' | 'reconnected' | 'completed' | 'ended' | 'cancelled'
+  title: string
+}
+
+type AIMessage = { id: number; role: 'ai'; reply: AIReply; taskId: string | null; event?: ExecEvent }
+export type EventMessage = AIMessage & { event: ExecEvent }
+export type ChatMessage = { id: number; role: 'user'; text: string; context: EntityRef[] } | AIMessage
 
 export type AppState = {
   devices: Device[]
