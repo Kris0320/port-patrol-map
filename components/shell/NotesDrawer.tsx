@@ -1,10 +1,16 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ICONS, Icon } from '@/components/ui'
 import { NOTES, NOTES_INTRO, type NoteBlock } from '@/content/design-notes'
+import { ImageViewer } from './ImageViewer'
 
-function Block({ block: b }: { block: NoteBlock }) {
+const sides = (b: Extract<NoteBlock, { kind: 'compare' }>) =>
+  [{ label: '修改前', file: b.before }, { label: '修改后', file: b.after }].map((s) => ({ ...s, src: `/notes/large/${s.file}`, alt: `${s.label}：${b.caption}` }))
+/** Every picture in the notes, in reading order. */
+const PICTURES = NOTES.flatMap((s) => s.blocks.flatMap((b) => (b.kind === 'compare' ? sides(b) : [])))
+
+function Block({ block: b, onZoom }: { block: NoteBlock; onZoom: (picture: number) => void }) {
   if (b.kind === 'list')
     return <ul className="list-disc space-y-1.5 pl-5 marker:text-faint">{b.items.map((i) => <li key={i}>{i}</li>)}</ul>
   if (b.kind === 'table')
@@ -28,12 +34,12 @@ function Block({ block: b }: { block: NoteBlock }) {
       <figure>
         <figcaption className="mb-2 font-medium text-ink">{b.caption}</figcaption>
         <div className="grid grid-cols-2 gap-2 max-md:grid-cols-1">
-          {([['修改前', b.before], ['修改后', b.after]] as const).map(([label, src]) => (
-            <a key={src} href={`/notes/${src}`} target="_blank" rel="noreferrer" className="block text-[13px] text-muted hover:text-ink">
+          {sides(b).map(({ label, file, src, alt }) => (
+            <button key={file} onClick={() => onZoom(PICTURES.findIndex((p) => p.src === src))} className="block cursor-zoom-in text-left text-[13px] text-muted hover:text-ink">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={`/notes/${src}`} alt={`${label}：${b.caption}`} width={1100} height={643} loading="lazy" className="mb-1 w-full rounded-md border border-line" />
+              <img src={`/notes/${file}`} alt={alt} width={1100} height={643} loading="lazy" className="mb-1 w-full rounded-md border border-line" />
               {label}（点开看大图）
-            </a>
+            </button>
           ))}
         </div>
       </figure>
@@ -44,12 +50,14 @@ function Block({ block: b }: { block: NoteBlock }) {
 /** Native dialog: focus stays inside and Esc closes it. */
 export function NotesDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null)
+  const [zoomed, setZoomed] = useState<number | null>(null)
   useEffect(() => {
     if (open) ref.current?.showModal()
     else ref.current?.close()
   }, [open])
 
   return (
+    <>
     <dialog
       ref={ref}
       onClose={onClose}
@@ -69,11 +77,13 @@ export function NotesDrawer({ open, onClose }: { open: boolean; onClose: () => v
           {NOTES.map((s) => (
             <section key={s.title} className="space-y-3">
               <h3 className="text-base font-semibold text-ink">{s.title}</h3>
-              {s.blocks.map((b, i) => <Block key={i} block={b} />)}
+              {s.blocks.map((b, i) => <Block key={i} block={b} onZoom={setZoomed} />)}
             </section>
           ))}
         </div>
       </div>
     </dialog>
+    <ImageViewer pictures={PICTURES} index={zoomed} onChange={setZoomed} />
+    </>
   )
 }

@@ -20,6 +20,8 @@ export const ICONS = {
   // Names that can be found on the map: a drone from above, and a dashed zone border.
   device: 'M5.1 5.1l5.8 5.8M10.9 5.1l-5.8 5.8M3.6 1.5a2.1 2.1 0 1 0 0 4.2a2.1 2.1 0 1 0 0-4.2M12.4 1.5a2.1 2.1 0 1 0 0 4.2a2.1 2.1 0 1 0 0-4.2M3.6 10.3a2.1 2.1 0 1 0 0 4.2a2.1 2.1 0 1 0 0-4.2M12.4 10.3a2.1 2.1 0 1 0 0 4.2a2.1 2.1 0 1 0 0-4.2',
   zone: 'M2.5 5V2.5H5M7 2.5h2M11 2.5h2.5V5M13.5 7v2M13.5 11v2.5H11M9 13.5H7M5 13.5H2.5V11M2.5 9V7',
+  previous: 'M10 3L5 8l5 5',
+  next: 'M6 3l5 5-5 5',
   arrow: 'M3 8h9.5M8.8 4.2L12.6 8l-3.8 3.8',
   map: 'M1.8 4l4-1.7 4.4 1.7 4-1.7v9.7l-4 1.7L5.8 12l-4 1.7zM5.8 2.3V12M10.2 4v9.7',
   doc: 'M4 1.8h5.2L12.5 5v9.2H4zM9 2v3.2h3.3M6.2 8.2h4M6.2 10.9h4',
