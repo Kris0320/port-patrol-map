@@ -26,6 +26,12 @@ export function connectionOf(s: Pick<AppState, 'dropped'>, d: Device): 'online' 
   return s.dropped === d.id ? 'lost' : 'offline'
 }
 
+/** Counted from the devices as they are now, so it follows a lost link and a reconnection. */
+export function fleetSummary(devices: Device[]): string {
+  const online = devices.filter((d) => d.connection === 'online').length
+  return `${online}${NB}台在线 · ${devices.length - online}${NB}台离线`
+}
+
 const belowLabel = (d: Device, min: number) => `${d.battery === min ? '未超过' : '低于'} ${min}%`
 
 /** What the task device is doing. The top bar and the map both read this. Null = nothing beyond "offline". */

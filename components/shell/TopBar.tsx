@@ -3,7 +3,7 @@
 import { Battery, Connection, RING } from '@/components/device'
 import { STYLE } from '@/components/styles'
 import { ICONS, Icon, Segmented } from '@/components/ui'
-import { connectionOf, deviceBadge } from '@/lib/rules'
+import { connectionOf, deviceBadge, fleetSummary } from '@/lib/rules'
 import { useStore } from '@/lib/store'
 
 /** Three groups: product, devices, demo tools. The space between groups is far wider than inside them. */
@@ -15,7 +15,11 @@ export function TopBar({ onNotes }: { onNotes: () => void }) {
       <div className="flex items-center gap-2.5">
         {/* The logo: the only light tile, so it does not look like a function. app/icon.svg is the same drawing, in colors that follow the browser. */}
         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-ink text-panel"><Icon d={ICONS.map} size={23} stroke={2} /></span>
-        <h1 className="whitespace-nowrap text-base font-bold min-[1200px]:text-lg min-[1200px]:leading-6">港区设备态势</h1>
+        {/* Same row heights as the devices on the right, so both lines sit level with theirs. No status color here: each device has its own. */}
+        <div className="flex flex-col gap-1 whitespace-nowrap">
+          <h1 className="text-base font-bold leading-5 min-[1200px]:text-lg min-[1200px]:leading-5">港区设备态势</h1>
+          <p className="text-xs leading-5 tabular-nums text-muted">{fleetSummary(state.devices)}</p>
+        </div>
       </div>
       <nav aria-label="设备" className="flex flex-1 items-center">
         {state.devices.map((d, i) => {

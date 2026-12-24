@@ -14,6 +14,7 @@
 - `v10-quiet-buttons`：次要按钮去掉亮边框，收起按钮换成侧栏图标，详情卡避开航线和 A区。同样没有提交号。
 - `v11-logo`：只换了左上角 logo，所以只留[初始态势](v11-logo/01-initial.webp)一张。
 - `v12-execution-record`：执行过程改成“执行记录”，飞过的航段不再显示箭头。只留确认之后的状态，并新增[正常完成](v12-execution-record/30-completed-normally.webp)。
+- `v13-device-count`：标题下加了在线和离线台数，只留[初始态势](v13-device-count/01-initial.webp)和[途中离线](v13-device-count/12-link-lost.webp)两张。
 
 v1 和 v2 的标题还是旧名称，保留原样。
 

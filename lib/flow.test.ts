@@ -3,7 +3,7 @@ import test from 'node:test'
 import { PROMPTS, SAMPLE_REQUEST } from '@/data/seed'
 import type { AIReply, AppState, EntityRef } from '@/types/schema'
 import { parseTime, respond } from './mock-ai'
-import { batteryLow, connectionOf, currentRoute, deviceBadge, mapTag, preflight } from './rules'
+import { batteryLow, connectionOf, currentRoute, deviceBadge, fleetSummary, mapTag, preflight } from './rules'
 import { initialState, reducer } from './store'
 
 const NOW = new Date(2026, 11, 24, 15, 0).getTime()
@@ -286,4 +286,12 @@ test('no reassign option when no other device qualifies', () => {
   const lost = execute(say(say({ ...initialState, scenario: 'offline' }, SAMPLE_REQUEST), '现在'))
   const last = reducer(lost, { type: 'endTask' }).messages.at(-1)!
   assert.equal(last.role === 'ai' && last.reply.suggestion, undefined)
+})
+
+test('the top bar counts online and offline devices as they are now', () => {
+  const count = (s: AppState) => fleetSummary(s.devices).replace(/\u00a0/g, ' ')
+  assert.equal(count(initialState), '2 台在线 · 1 台离线')
+  const lost = execute(say(say({ ...initialState, scenario: 'offline' }, SAMPLE_REQUEST), '现在'))
+  assert.equal(count(lost), '1 台在线 · 2 台离线')
+  assert.equal(count(reducer(reducer(lost, { type: 'reconnect' }), { type: 'reconnected' })), '2 台在线 · 1 台离线')
 })
