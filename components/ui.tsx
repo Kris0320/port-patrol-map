@@ -1,8 +1,8 @@
 import { STYLE } from '@/components/styles'
 
-export function Icon({ d, size = 16 }: { d: string; size?: number }) {
+export function Icon({ d, size = 16, stroke = 1.6 }: { d: string; size?: number; stroke?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <svg width={size} height={size} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
       <path d={d} />
     </svg>
   )

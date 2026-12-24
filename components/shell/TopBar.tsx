@@ -13,7 +13,8 @@ export function TopBar({ onNotes }: { onNotes: () => void }) {
   return (
     <header className="absolute inset-x-0 top-0 z-20 flex h-16 items-center gap-6 border-b border-line bg-panel px-4 min-[1200px]:gap-10">
       <div className="flex items-center gap-2.5">
-        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-tag text-ink"><Icon d={ICONS.map} size={17} /></span>
+        {/* The logo: the only light tile, so it does not look like a function. app/icon.svg is the same drawing, in colors that follow the browser. */}
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-ink text-panel"><Icon d={ICONS.map} size={23} stroke={2} /></span>
         <h1 className="whitespace-nowrap text-base font-bold">港区设备态势</h1>
       </div>
       <nav aria-label="设备" className="flex flex-1 items-center">

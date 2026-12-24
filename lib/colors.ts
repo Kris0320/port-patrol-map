@@ -27,7 +27,6 @@ export const COLORS = {
 
   bubble: '#303236', // user message, darker than any button
   segment: '#62656B', // chosen demo option, on a `field` track
-  tag: '#37393D', // logo tile
 
   // Status: one meaning each
   ok: '#3FD28B',
