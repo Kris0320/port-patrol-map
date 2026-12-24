@@ -1,0 +1,102 @@
+// Capture every task state at a fixed size, so versions can be compared.
+// Drives the installed Chrome over its debugging protocol; needs Node 22, no packages.
+// Usage: node scripts/capture.mjs <output-dir> [url]
+import { spawn } from 'node:child_process'
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
+const [out, url = 'http://localhost:3020'] = process.argv.slice(2)
+if (!out) throw new Error('Usage: node scripts/capture.mjs <output-dir> [url]')
+await mkdir(out, { recursive: true })
+
+const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+const profile = await mkdtemp(join(tmpdir(), 'eis-capture-'))
+const chrome = spawn(
+  process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  ['--headless=new', '--remote-debugging-port=0', '--no-first-run', `--user-data-dir=${profile}`, 'about:blank'],
+  { stdio: 'ignore' },
+)
+const limit = setTimeout(() => { console.error('Timed out'); chrome.kill(); process.exit(1) }, 75_000)
+
+let port
+while (!port) {
+  await wait(150)
+  port = (await readFile(join(profile, 'DevToolsActivePort'), 'utf8').catch(() => '')).split('\n')[0]
+}
+const target = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find((t) => t.type === 'page')
+const ws = new WebSocket(target.webSocketDebuggerUrl)
+await new Promise((r) => (ws.onopen = r))
+
+let id = 0
+const pending = new Map()
+const errors = []
+ws.onmessage = ({ data }) => {
+  const m = JSON.parse(data)
+  if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description)
+  if (m.id) { const p = pending.get(m.id); pending.delete(m.id); m.error ? p.reject(new Error(m.error.message)) : p.resolve(m.result) }
+}
+const cdp = (method, params = {}) =>
+  new Promise((resolve, reject) => { pending.set(++id, { resolve, reject }); ws.send(JSON.stringify({ id, method, params })) })
+const run = async (expression) => {
+  const r = await cdp('Runtime.evaluate', { expression, returnByValue: true })
+  if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description)
+  return r.result.value
+}
+
+const click = async (selector, text, ms = 1400) => {
+  await run(`(() => {
+    const el = [...document.querySelectorAll(${JSON.stringify(selector)})]
+      .find((e) => e.textContent.trim().startsWith(${JSON.stringify(text)}) || e.ariaLabel === ${JSON.stringify(text)})
+    if (!el) throw new Error(${JSON.stringify(`Not found: ${selector} "${text}"`)})
+    el.click()
+  })()`)
+  await wait(ms)
+}
+const shot = async (name) => {
+  const { data } = await cdp('Page.captureScreenshot', { format: 'webp', quality: 82 })
+  await writeFile(join(out, `${name}.webp`), Buffer.from(data, 'base64'))
+  console.log(name)
+}
+
+try {
+  await cdp('Runtime.enable')
+  await cdp('Page.enable')
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 2, mobile: false })
+  await cdp('Page.navigate', { url })
+  while (!(await run(`!!document.querySelector('[aria-label="港区示意地图"]')`))) await wait(200)
+  await wait(800)
+
+  await shot('01-initial')
+  await click('header button', '设备B')
+  await click('button', '加入对话')
+  await shot('02-device-detail-and-context')
+  await click('button', '移除设备B', 200)
+  await click('button', '关闭详情', 200)
+  await click('button', '回到全局视图')
+  await click('section button', '帮我查看', 2000)
+  await shot('03-screened-waiting-for-time')
+  await click('section button', '立即', 2400)
+  await shot('04-preview-zigzag')
+  await click('[role=radio]', '沿边环绕')
+  await shot('05-preview-perimeter')
+  await click('section li button', '设备B', 2600)
+  await shot('06-viewing-B-while-task-uses-A')
+  await click('button', '关闭详情', 200)
+  await click('button', '回到全局视图')
+  await click('[role=radio]', '设备B')
+  await shot('07-blocked-battery')
+  await click('[role=radio]', '设备C')
+  await shot('08-blocked-offline')
+  await click('[role=radio]', '设备A')
+  await click('button', '确认下发')
+  await shot('09-confirmed')
+  if (errors.length) throw new Error(`Page errors:\n${errors.join('\n')}`)
+} finally {
+  clearTimeout(limit)
+  ws.close()
+  const closed = new Promise((r) => chrome.once('exit', r))
+  chrome.kill()
+  await closed
+  await rm(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
+}
