@@ -12,6 +12,8 @@ const block = (b: NoteBlock): string => {
 const readme = `<!-- Generated from content/design-notes.ts by "npm run readme". Edit that file instead. -->
 # 港区设备态势
 
+**在线体验：[patrol.wuqihang.com](https://patrol.wuqihang.com)**（建议用电脑打开）
+
 ${NOTES_INTRO}
 
 ## 运行方式

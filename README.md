@@ -1,6 +1,8 @@
 <!-- Generated from content/design-notes.ts by "npm run readme". Edit that file instead. -->
 # 港区设备态势
 
+**在线体验：[patrol.wuqihang.com](https://patrol.wuqihang.com)**（建议用电脑打开）
+
 在一张港区地图和一个对话框里，完成一次巡检：看设备状态、筛选设备、定时间、确认、执行，以及设备途中离线时怎么处理。设备数据、AI 回复和执行过程都是模拟的。
 
 ## 运行方式
