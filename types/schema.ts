@@ -98,7 +98,6 @@ export type Segment = z.infer<typeof SegmentSchema>
 export const AIReplySchema = z.object({
   segments: z.array(SegmentSchema),
   analysis: AnalysisSchema.optional(),
-  askTime: z.boolean().optional(),
   showTask: z.boolean().optional(),
   suggestion: z.string().optional(),
   effects: z

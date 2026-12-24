@@ -68,7 +68,6 @@ function route(text: string, context: EntityRef[], s: AppState, now: number): AI
     return {
       analysis,
       segments: time ? [...intro, '航线已画在地图上，请核对任务后确认。'] : [...intro, '你没有说开始时间，想什么时候开始？'],
-      askTime: !time,
       showTask: !!time,
       effects: { newDraft: { deviceId: pick.id, zoneId: 'zoneA', startTime: time, mode: mode ?? 'zigzag' } },
     }
@@ -90,7 +89,9 @@ function route(text: string, context: EntityRef[], s: AppState, now: number): AI
   // 3. Text never dispatches a task; only the button does.
   if (/^(确认|执行|下发|开始吧|可以)/.test(text.trim()))
     return s.draft
-      ? { segments: ['为避免误下发，请核对任务卡后点“确认下发”。'], showTask: !!s.draft.startTime, askTime: !s.draft.startTime }
+      ? s.draft.startTime
+        ? { segments: ['为避免误下发，请核对任务卡后点“确认下发”。'], showTask: true }
+        : { segments: ['还没有开始时间，请先选一个，再确认任务。'] }
       : { segments: ['现在还没有待确认的任务。'], suggestion: SAMPLE_REQUEST }
 
   if (/取消|不巡检了/.test(text)) {
@@ -107,11 +108,10 @@ function route(text: string, context: EntityRef[], s: AppState, now: number): AI
     const device = s.devices.find((d) => d.id === (swap?.id ?? s.draft!.deviceId))!
     const v = checkDevice(device, s.analysis!.minBattery)
     const body: Segment[] = v.eligible
-      ? [willHaveTime ? '已更新，地图和任务卡都改好了，请核对后确认。' : '已更新。还差开始时间，想什么时候开始？']
+      ? [willHaveTime ? (s.draft.startTime ? '已修改，地图和任务卡已同步，请核对后确认。' : '航线已画在地图上，请核对任务后确认。') : '已更新。还差开始时间，想什么时候开始？']
       : [{ kind: 'device', id: device.id }, ` ${v.reason}，不能下发。请在任务卡里换一台设备。`]
     return {
       segments: body,
-      askTime: !willHaveTime,
       showTask: willHaveTime,
       effects: {
         patchDraft: {

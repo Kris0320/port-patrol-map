@@ -36,3 +36,5 @@ body {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
 }
+
+.thin-scroll { scrollbar-width: thin; scrollbar-color: #2c3b49 transparent; }

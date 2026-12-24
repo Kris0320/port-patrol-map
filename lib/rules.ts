@@ -20,7 +20,7 @@ export function preflight(s: Pick<AppState, 'devices' | 'analysis' | 'draft'>, n
   const issues: PreflightIssue[] = []
   const device = s.devices.find((d) => d.id === s.draft!.deviceId)!
   const v = checkDevice(device, s.analysis.minBattery)
-  if (v.code !== 'ok') issues.push({ code: v.code, message: `${device.name}${v.reason}` })
+  if (v.code !== 'ok') issues.push({ code: v.code, message: `${device.name} ${v.reason}` })
   const t = s.draft.startTime
   if (!t) issues.push({ code: 'time_missing', message: '还没有选择开始时间' })
   else if (t.type === 'at' && t.ts < now) issues.push({ code: 'time_passed', message: '开始时间已过，请重新选择' })

@@ -2,12 +2,18 @@
 
 import { refName } from '@/lib/rules'
 import { useStore } from '@/lib/store'
-import type { ChatMessage } from '@/types/schema'
+import type { AppState, ChatMessage } from '@/types/schema'
 import { AnalysisCard } from './AnalysisCard'
 import { EntityChip } from './EntityChip'
+import { TaskCard } from './TaskCard'
+import { TimePicker } from './TimePicker'
+
+/** Only the newest card is interactive, so there is never a second place to edit the task. */
+const latestTaskCard = (s: AppState) =>
+  s.messages.reduce<number | null>((id, m) => (m.role === 'ai' && m.reply.showTask ? m.id : id), null)
 
 export function Message({ message: m }: { message: ChatMessage }) {
-  const { send } = useStore()
+  const { state, send } = useStore()
 
   if (m.role === 'user')
     return (
@@ -20,12 +26,20 @@ export function Message({ message: m }: { message: ChatMessage }) {
     )
 
   const { reply } = m
+  // Derived, so the options stay available even if the user asks something else first.
+  const waiting = state.draft?.startTime === null && m.id === state.messages[state.messages.length - 1].id
   return (
     <div className="rise space-y-2.5">
       {reply.analysis && <AnalysisCard analysis={reply.analysis} />}
       <p className="whitespace-pre-line text-sm leading-[1.75]">
         {reply.segments.map((s, i) => (typeof s === 'string' ? s : <EntityChip key={i} target={s} />))}
       </p>
+      {waiting && <TimePicker value={null} onPick={(_, label) => send(label)} />}
+      {reply.showTask && m.taskId && (
+        latestTaskCard(state) === m.id
+          ? <TaskCard taskId={m.taskId} />
+          : <p className="text-[13px] text-muted">任务卡已移到下方最新一条。</p>
+      )}
       {reply.suggestion && (
         <button onClick={() => send(reply.suggestion!)} className="rounded-lg border border-line px-3 py-2 text-left text-[13px] leading-relaxed hover:border-faint hover:bg-raised">
           {reply.suggestion}

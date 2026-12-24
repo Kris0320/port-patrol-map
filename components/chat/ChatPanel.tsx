@@ -24,7 +24,7 @@ export function ChatPanel({ inputRef, onCollapse }: { inputRef: RefObject<HTMLTe
 
   useEffect(() => {
     end.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
-  }, [state.messages.length, state.pending, state.draft?.startTime])
+  }, [state.messages.length, state.pending, state.draft?.startTime, state.draft?.deviceId, state.execution.phase])
 
   const submit = (value: string) => {
     if (!value.trim() || state.pending) return
@@ -47,7 +47,7 @@ export function ChatPanel({ inputRef, onCollapse }: { inputRef: RefObject<HTMLTe
         </button>
       </header>
 
-      <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-4 py-4" aria-live="polite">
+      <div className="flex flex-1 flex-col gap-4 thin-scroll overflow-y-auto px-4 py-4" aria-live="polite">
         {empty && (
           <div className="space-y-3">
             <p className="text-sm leading-relaxed text-muted">说出要巡检的区域和选设备的条件，我来筛选并准备任务。下发前都由你确认。</p>

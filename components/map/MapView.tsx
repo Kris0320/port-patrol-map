@@ -3,11 +3,12 @@
 import { useEffect } from 'react'
 import { ICONS, Icon, StatusDot, batteryTone } from '@/components/ui'
 import { distToPolygon } from '@/lib/geo'
-import { emphasised, sameRef } from '@/lib/rules'
+import { MODE_LABEL, currentRoute, emphasised, formatStart, sameRef } from '@/lib/rules'
 import { useStore } from '@/lib/store'
 import type { Device, EntityRef, Point } from '@/types/schema'
 import { BaseMap } from './BaseMap'
 import { DetailCard } from './DetailCard'
+import { RouteLayer } from './RouteLayer'
 import { useCamera, type Insets } from './useCamera'
 
 const CARD_W = 240
@@ -15,7 +16,7 @@ const ZONE_REF: EntityRef = { kind: 'zone', id: 'zoneA' }
 const toPath = (pts: Point[]) => pts.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ')
 
 export function MapView({ insets, onAddContext }: { insets: Insets; onAddContext: () => void }) {
-  const { state, dispatch } = useStore()
+  const { state, dispatch, now } = useStore()
   const { ref, cam, size, center, project, flyTo, flyToBox, home, zoomAt } = useCamera(insets)
   const { devices, zone, selected, focus } = state
 
@@ -34,6 +35,11 @@ export function MapView({ insets, onAddContext }: { insets: Insets; onAddContext
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focus])
 
+  // Bring the whole route into view when it first appears.
+  const route = currentRoute(state)
+  const hasRoute = !!route
+  useEffect(() => { if (hasRoute) home() }, [hasRoute, home])
+
   const emph = emphasised(state)
   const dimmed = (r: EntityRef) => emph.length > 0 && !emph.some((e) => sameRef(e, r)) && !sameRef(selected, r)
   const zonePts = zone.polygon.map(project)
@@ -47,7 +53,7 @@ export function MapView({ insets, onAddContext }: { insets: Insets; onAddContext
     m: Math.round(distToPolygon(selectedDevice.position, zone.polygon)),
   }
 
-  const anchor = selectedDevice ? project(selectedDevice.position) : selected ? zonePts[0] : null
+  const anchor = selectedDevice ? project(selectedDevice.position) : selected ? zonePts[zonePts.length - 1] : null
   const scale = scaleBar(cam?.k ?? 1)
 
   return (
@@ -73,7 +79,8 @@ export function MapView({ insets, onAddContext }: { insets: Insets; onAddContext
               strokeWidth={zoneOn ? 2.5 : 1.75}
               strokeDasharray="9 6"
             />
-            {link && (
+            {route && <RouteLayer route={route} project={project} />}
+            {link && !route && (
               <path d={toPath([link.a, link.b])} stroke="#E9F0F5" strokeOpacity="0.7" strokeWidth="1.5" strokeDasharray="3 5" fill="none" />
             )}
           </svg>
@@ -81,12 +88,15 @@ export function MapView({ insets, onAddContext }: { insets: Insets; onAddContext
           <button
             onClick={() => dispatch({ type: 'select', target: ZONE_REF })}
             style={{ transform: `translate(${zonePts[0].x}px, ${zonePts[0].y - 34}px)` }}
-            className="absolute left-0 top-0 rounded-md bg-[#17345A] px-2.5 py-1 text-[13px] font-semibold text-[#CFE4FF]"
+            className="absolute left-0 top-0 whitespace-nowrap rounded-md bg-[#17345A] px-2.5 py-1 text-[13px] font-semibold text-[#CFE4FF]"
           >
             {zone.name}
+            {route && state.draft && (
+              <span className="ml-2 font-normal tabular-nums">{formatStart(state.draft.startTime, now)} · {MODE_LABEL[state.draft.mode]}</span>
+            )}
           </button>
 
-          {link && (
+          {link && !route && (
             <span
               style={{ transform: `translate(${(link.a.x + link.b.x) / 2}px, ${(link.a.y + link.b.y) / 2}px) translate(-50%, -50%)` }}
               className="pointer-events-none absolute left-0 top-0 rounded bg-panel px-1.5 py-0.5 text-xs tabular-nums"
@@ -115,7 +125,9 @@ export function MapView({ insets, onAddContext }: { insets: Insets; onAddContext
               className="absolute left-0 top-0 z-10 cursor-default"
               onPointerDown={(e) => e.stopPropagation()}
               style={{
-                transform: `translate(${cardX(anchor.x, selectedDevice ? 78 : 16, size.w - insets.right)}px, ${clamp(anchor.y - 80, insets.top, size.h - 260)}px)`,
+                transform: selectedDevice
+                  ? `translate(${cardX(anchor.x, 78, size.w - insets.right)}px, ${clamp(anchor.y - 80, insets.top, size.h - 260)}px)`
+                  : `translate(${clamp(anchor.x - 60, 16, size.w - insets.right - CARD_W - 16)}px, ${clamp(anchor.y + 14, insets.top, size.h - 200)}px)`,
               }}
             >
               <DetailCard key={selected.id} target={selected} onAdd={onAddContext} />
