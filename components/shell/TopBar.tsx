@@ -56,7 +56,7 @@ export function TopBar({ onNotes }: { onNotes: () => void }) {
           <span className="text-xs leading-none text-muted">演示场景</span>
           <ScenarioSwitch />
         </div>
-        <button onClick={onNotes} aria-label="设计与迭代说明" title="设计与迭代说明" className={`flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-[13px] max-md:h-11 max-md:w-11 ${STYLE.secondary}`}>
+        <button onClick={onNotes} aria-label="设计与迭代说明" title="设计与迭代说明" className={`flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-[13px] max-md:-mr-3 max-md:h-11 max-md:w-11 max-md:border-transparent max-md:bg-transparent max-md:text-muted max-md:hover:bg-transparent max-md:active:bg-lift max-md:[&>svg]:h-5 max-md:[&>svg]:w-5 ${STYLE.secondary}`}>
           <Icon d={ICONS.doc} size={14} /><span className="hidden min-[1200px]:inline">设计与迭代说明</span>
         </button>
       </div>
