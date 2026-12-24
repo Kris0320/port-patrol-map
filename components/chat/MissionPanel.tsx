@@ -66,7 +66,7 @@ export function MissionPanel({ compact }: { compact: boolean }) {
       {e.phase === 'scheduled' && (
         <div className="mt-3 flex gap-2">
           <button onClick={() => dispatch({ type: 'cancelTask' })} className={`h-9 rounded-lg px-3 text-[13px] max-md:h-11 ${STYLE.secondary}`}>取消任务</button>
-          <button onClick={() => dispatch({ type: 'start' })} className={`h-9 flex-1 rounded-lg px-3 text-[13px] max-md:h-11 ${STYLE.secondary}`}>演示：跳到开始时间</button>
+          <button onClick={() => dispatch({ type: 'start', now: Date.now() })} className={`h-9 flex-1 rounded-lg px-3 text-[13px] max-md:h-11 ${STYLE.secondary}`}>演示：跳到开始时间</button>
         </div>
       )}
       {(e.phase === 'transit' || e.phase === 'inspecting') && <p className={`mt-1.5 text-xs text-muted ${compact ? 'max-md:hidden' : ''}`}>演示按 {DEMO_SPEED} 倍速播放</p>}

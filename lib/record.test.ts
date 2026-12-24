@@ -66,7 +66,7 @@ test('offline, then reconnected: the lost step waits, then goes back to normal',
 test('offline, then ended: the record stays, and the next task gets its own', () => {
   let s = act(confirmed('offline', PROMPTS[2]))
   assert.deepEqual(steps(s), ['confirmed:waiting'])
-  s = act(fly(act(s, { type: 'start' }, { type: 'dispatched' }), phase('link_lost')), { type: 'endTask' })
+  s = act(fly(act(s, { type: 'start', now: NOW }, { type: 'dispatched' }), phase('link_lost')), { type: 'endTask' })
   assert.deepEqual(steps(s).slice(-2), ['lost:unresolved', 'ended:stopped'])
   const end = s.messages.at(-1)!
   assert.ok(end.role === 'ai' && end.reply.suggestion)

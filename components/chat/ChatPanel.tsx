@@ -128,7 +128,7 @@ export function ChatPanel({ inputRef, onCollapse, sheet }: { inputRef: RefObject
         )}
         {empty && (
           <div className="space-y-3 max-md:space-y-2">
-            <p className="text-sm leading-relaxed text-muted">说出要巡检的区域和选设备的条件，我来筛选并准备任务。下发前都由你确认。</p>
+            <p className="text-sm leading-relaxed text-muted">港区有 3 台无人机。说出要巡检的区域和选设备的条件，我来筛选并准备任务。下发前都由你确认。</p>
             <h3 className="pt-2 text-[13px] max-md:pt-0 text-muted">你可以这样问</h3>
             <div className="space-y-2">
               {PROMPTS.map((p) => <PromptOption key={p} text={p} onSend={send} />)}

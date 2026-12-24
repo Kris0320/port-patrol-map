@@ -26,12 +26,14 @@ export const initialState: AppState = {
   execution: idle,
   scenario: 'normal',
   dropped: null,
+  ahead: 0,
   messages: [],
   pending: false,
   focus: null,
   seq: 1,
 }
 
+/** `now` is always the computer's clock; the reducer adds what the demo has skipped. */
 export type Action =
   | { type: 'select'; target: EntityRef | null }
   | { type: 'focus'; target: EntityRef; tap?: boolean }
@@ -42,7 +44,7 @@ export type Action =
   | { type: 'patchDraft'; patch: Partial<Pick<TaskDraft, 'deviceId' | 'startTime' | 'mode'>> }
   | { type: 'confirm'; now: number }
   | { type: 'cancelTask' }
-  | { type: 'start' }
+  | { type: 'start'; now: number }
   | { type: 'dispatched' }
   | { type: 'tick'; dt: number; now: number }
   | { type: 'reconnect' }
@@ -100,7 +102,7 @@ function tick(s: AppState, dt: number, now: number): AppState {
   }
   if (p === 1)
     return log(setPhase(next, { phase: 'completed' }), 'completed', '巡检完成', {
-      segments: [`走完 ${route.waypoints.length}${NB}个航点，剩余电量 ${device.battery}%。设备停在最后一个位置，返程需另行安排`],
+      segments: [`走完 ${route.waypoints.length}${NB}个航点，剩余电量 ${device.battery}%。设备停在最后一个位置，演示不含返程`],
     })
   return next
 }
@@ -130,6 +132,8 @@ export function reducer(s: AppState, a: Action): AppState {
         seq: s.seq + 1,
       }
     case 'aiReplied': {
+      // The cancel step in the record is the reply.
+      if (a.reply.effects?.cancelTask && s.execution.phase === 'scheduled') return reducer({ ...s, pending: false }, { type: 'cancelTask' })
       const fx = a.reply.effects
       let draft = s.draft
       if (fx?.discardDraft) draft = null
@@ -158,8 +162,9 @@ export function reducer(s: AppState, a: Action): AppState {
       }
     case 'confirm': {
       const route = currentRoute(s)
+      const now = a.now + s.ahead
       // The button is disabled too, but the rule lives here.
-      if (s.execution.phase !== 'idle' || !route || preflight(s, a.now).length) return s
+      if (s.execution.phase !== 'idle' || !route || preflight(s, now).length) return s
       return log(
         {
           ...s,
@@ -174,17 +179,20 @@ export function reducer(s: AppState, a: Action): AppState {
         },
         'confirmed',
         '任务已确认',
-        { segments: confirmation(s.draft!, route, a.now) },
+        { segments: confirmation(s.draft!, route, now) },
       )
     }
-    case 'start':
-      return s.execution.phase === 'scheduled' ? setPhase(s, { phase: 'dispatching' }) : s
+    case 'start': {
+      const t = s.draft?.startTime
+      if (s.execution.phase !== 'scheduled' || t?.type !== 'at') return s
+      return { ...setPhase(s, { phase: 'dispatching' }), ahead: Math.max(s.ahead, t.ts - a.now) }
+    }
     case 'dispatched':
       return s.execution.phase === 'dispatching'
         ? log(setPhase(s, { phase: 'transit' }), 'delivered', '任务已送达', { segments: [{ kind: 'device', id: s.draft!.deviceId }, ' 飞往 ', { kind: 'zone', id: 'zoneA' }] })
         : s
     case 'tick':
-      return tick(s, a.dt, a.now)
+      return tick(s, a.dt, a.now + s.ahead)
     case 'reconnect':
       return s.execution.phase === 'link_lost' ? setPhase(s, { phase: 'reconnecting' }) : s
     case 'reconnected':
@@ -225,7 +233,8 @@ const Ctx = createContext<Store | null>(null)
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [state, dispatch] = useReducer(reducer, initialState)
-  const [now, setNow] = useState(() => Date.now())
+  const [real, setNow] = useState(() => Date.now())
+  const now = real + state.ahead
   const latest = useRef(state)
   latest.current = state
 
@@ -237,7 +246,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const { phase } = state.execution
   const startTs = state.draft?.startTime?.type === 'at' ? state.draft.startTime.ts : 0
   useEffect(() => {
-    if (phase === 'scheduled' && now >= startTs) dispatch({ type: 'start' })
+    if (phase === 'scheduled' && now >= startTs) dispatch({ type: 'start', now: Date.now() })
   }, [phase, now, startTs])
 
   useEffect(() => {
@@ -275,7 +284,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       if (!latest.current.pending) return // conversation was reset meanwhile
       const t = Date.now()
       setNow(t)
-      dispatch({ type: 'aiReplied', reply: respond(text, context, latest.current, t) })
+      dispatch({ type: 'aiReplied', reply: respond(text, context, latest.current, t + latest.current.ahead) })
     }, 650)
   }, [])
 

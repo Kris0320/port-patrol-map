@@ -38,6 +38,7 @@ ${NOTES.map((s) => `## ${s.title}\n\n${s.blocks.map(block).join('\n\n')}`).join(
 | \`lib/store.tsx\` | 唯一的状态来源和模拟执行 |
 | \`lib/mock-ai.ts\` | 模拟 AI 回复 |
 | \`lib/time.ts\` | 从句子里读出开始时间 |
+| \`lib/orders.ts\` | 识别停下、返航和取消 |
 | \`lib/route.ts\` | 生成航线 |
 | \`lib/placement.ts\` | 计算详情卡位置，避开航线、航点和 A区 |
 | \`lib/colors.ts\` | 全部颜色和对比度计算 |

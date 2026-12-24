@@ -1,6 +1,7 @@
 import { AIReplySchema, type AIReply, type AppState, type EntityRef, type PatrolMode, type Segment } from '@/types/schema'
 import { SAMPLE_REQUEST } from '@/data/seed'
-import { MODE_LABEL, NB, PHASE_LABEL, batteryLabel, checkDevice, deviceTaskLabel, formatDuration, formatStart, isActive, progressInfo, zoneDistance } from './rules'
+import { MODE_LABEL, NB, PHASE_LABEL, batteryLabel, checkDevice, clock, deviceTaskLabel, formatDuration, formatStart, isActive, progressInfo, zoneDistance } from './rules'
+import { asksWhereStopped, readOrder, type Order } from './orders'
 import { QUESTION_WORDS, TIME_EXAMPLE, readTime, type TimeReading } from './time'
 
 const ZONE_REF: EntityRef = { kind: 'zone', id: 'zoneA' }
@@ -8,7 +9,7 @@ const ZONE_REF: EntityRef = { kind: 'zone', id: 'zoneA' }
 const PATTERN: Record<PatrolMode, string> = { perimeter: '(?:沿边环绕|环绕|沿边|绕一圈|绕圈)', zigzag: '(?:弓字形|弓字|往返)' }
 const OTHER: Record<PatrolMode, PatrolMode> = { perimeter: 'zigzag', zigzag: 'perimeter' }
 const refusal = (m: PatrolMode) =>
-  new RegExp(`(?:不(?:要|用|想|能|必|需要|是)?|别)(?:再)?(?:用|走|选|飞|按|做|换成|改成|改用|设成)?\\s*${PATTERN[m]}|${PATTERN[m]}(?:就)?(?:不要|不用|不行|算了)`, 'g')
+  new RegExp(`(?:不(?:要|用|想|能|必|需要|是)?|别|取消)(?:再)?(?:用|走|选|飞|按|做|换成|改成|改用|设成)?\\s*${PATTERN[m]}|${PATTERN[m]}(?:就)?(?:不要|不用|不行|算了)`, 'g')
 
 /** The pattern the sentence asks for. Refusing one means the other; `note` says what became of it. */
 function readMode(raw: string, current: PatrolMode | null): { mode: PatrolMode | null; note: string } {
@@ -61,8 +62,8 @@ function swapTarget(text: string, context: EntityRef[]) {
 /** Will the battery last? The demo does not work that out, so it must say so. */
 const asksRange = (text: string) =>
   !/多久|进度|飞完了/.test(text) &&
-  (/飞[得不]?完|飞得?回|回得来/.test(text) ||
-    (/返程|回程/.test(text) && /电|够|能|续航/.test(text)) ||
+  (/飞[得不]?完|飞得回|回得来/.test(text) ||
+    (/返程|回程|飞回/.test(text) && /电|够|能|续航/.test(text)) ||
     (/返航/.test(text) && /电|够|续航/.test(text)) ||
     /(?:电|续航).*(?:够不够|够用|(?<!不)够吗|撑)/.test(text))
 
@@ -124,6 +125,25 @@ function route(text: string, context: EntityRef[], s: AppState, now: number): AI
   if (asksRange(text))
     return { segments: ['这个我现在判断不了。目前只按你提的电量条件筛选设备，没有估算飞完航线和返程要用多少电，够不够要由你判断。'] }
 
+  if (s.execution.route && asksWhereStopped(text)) return whereStopped(s)
+
+  const order = readOrder(text)
+  const changes = !!time || !!mode || !!note || !!swapTarget(text, context)
+  // "Never mind, make it 10 tomorrow" changes the task; "cancel the 10 o'clock task" cancels it.
+  const cancels = (order === 'cancel' && !(changes && /改|换/.test(text)) && !note) || (order === 'quit' && !changes)
+  if (cancels && (s.execution.phase === 'idle' || s.execution.phase === 'scheduled')) {
+    if (!s.draft) return { segments: ['现在没有任务可以取消。'] }
+    return s.execution.phase === 'scheduled'
+      ? { segments: ['任务已取消。'], effects: { cancelTask: true } }
+      : { segments: ['已取消这次任务，没有下发任何指令。'], effects: { discardDraft: true } }
+  }
+  if (order === 'cancel' && !changes) return { segments: [s.draft && !finished ? notEditable : '现在没有任务可以取消。'] }
+  if (order && order !== 'cancel' && !(order === 'quit' && changes)) return answerOrder(order, s, now)
+  if (/取消/.test(text) && !changes && s.execution.phase === 'scheduled')
+    return { segments: ['任务还没开始，可以取消。说“取消任务”，或点对话顶部的“取消任务”。'] }
+  if (/取消/.test(text) && !changes && s.draft && s.execution.phase === 'idle')
+    return { segments: ['任务还没下发，可以取消。说“取消任务”，或点任务卡上的“取消任务”。'] }
+
   if (s.execution.route && /进度|到哪|多久|还要/.test(text)) {
     const info = progressInfo(s.execution)!
     const base: Segment[] = [{ kind: 'device', id: s.draft!.deviceId }, ` ${PHASE_LABEL[s.execution.phase]}，航线已飞 ${info.percent}%`]
@@ -155,12 +175,6 @@ function route(text: string, context: EntityRef[], s: AppState, now: number): AI
         ? { segments: ['为避免误下发，请核对任务卡后点“确认下发”。'], showTask: true }
         : { segments: ['还没有开始时间，请先选一个，再确认任务。'] }
       : { segments: ['现在还没有待确认的任务。'], suggestion: SAMPLE_REQUEST }
-
-  if (/取消|不巡检了/.test(text)) {
-    if (!s.draft || finished) return { segments: ['现在没有任务可以取消。'] }
-    if (locked) return { segments: [s.execution.phase === 'scheduled' ? '任务还没开始，请点对话顶部的“取消任务”。' : notEditable] }
-    return { segments: ['已取消这次任务，没有下发任何指令。'], effects: { discardDraft: true } }
-  }
 
   // Before edits: "现在是什么状态" is a question, not a start time.
   if (/状态/.test(text) && !mode && !note)
@@ -216,6 +230,40 @@ function route(text: string, context: EntityRef[], s: AppState, now: number): AI
     segments: ['这个演示只处理巡检安排：可以查设备状态、按电量筛选设备、修改开始时间和巡检方式。'],
     suggestion: SAMPLE_REQUEST,
   }
+}
+
+/** Orders this demo cannot carry out. The reply says that nothing was sent, and what the device does now. */
+function answerOrder(order: Order, s: AppState, now: number): AIReply {
+  const { phase } = s.execution
+  if (!s.draft) return { segments: [order === 'keep' ? '现在没有任务。' : '现在没有设备在执行任务。'] }
+  const device: EntityRef = { kind: 'device', id: s.draft.deviceId }
+  if (order === 'keep' && (phase === 'idle' || phase === 'scheduled')) {
+    const t = s.draft.startTime
+    return { segments: [`好，任务没有取消。${t?.type === 'at' ? `开始时间仍是${formatStart(t, now)}。` : ''}`] }
+  }
+  if (phase === 'idle') return { segments: ['任务还没下发，没有设备在飞。'] }
+  if (phase === 'scheduled') return { segments: [device, ' 还没起飞。如果不想执行，可以说“取消任务”。'] }
+  if (phase === 'completed')
+    return order === 'return'
+      ? { segments: ['这个演示不支持返航，指令没有发出。', device, ' 仍停在最后一个位置。'] }
+      : { segments: ['巡检已经完成，', device, ' 停在最后一个位置。'] }
+  if (phase === 'link_lost') return { segments: [device, ' 已离线，指令发不出去。可以尝试重连，或结束任务并记录断点。'] }
+  if (phase === 'ended') return { segments: [device, ' 已离线，指令发不出去。任务已结束，断点已记录。'] }
+  if (phase === 'reconnecting') return { segments: [device, ' 正在重连，指令没有发出。'] }
+  return order === 'keep'
+    ? { segments: [device, ' 会继续飞完当前航线。'] }
+    : { segments: ['这个演示不支持飞行中暂停、返航或取消，指令没有发出。', device, ' 会继续飞完当前航线。'] }
+}
+
+function whereStopped(s: AppState): AIReply {
+  const { phase, breakpoint } = s.execution
+  const device: EntityRef = { kind: 'device', id: s.draft!.deviceId }
+  if (phase === 'link_lost' || phase === 'reconnecting' || phase === 'ended')
+    return { segments: [device, ` 在 ${clock(breakpoint!.at)} 离线，巡检中断。最后位置在${breakpoint!.between}，不是实时位置。`] }
+  if (phase === 'completed') return { segments: [device, ' 已飞完航线，停在最后一个位置。'] }
+  if (phase === 'transit' || phase === 'inspecting')
+    return { segments: [device, ` 没有停，${PHASE_LABEL[phase]}，航线已飞 ${progressInfo(s.execution)!.percent}%。`] }
+  return { segments: [device, ' 还没起飞，停在原来的位置。'] }
 }
 
 function describe(refs: EntityRef[], s: AppState, lead: Segment[] = []): AIReply {

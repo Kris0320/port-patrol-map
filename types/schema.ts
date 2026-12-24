@@ -109,6 +109,8 @@ export const AIReplySchema = z.object({
       newDraft: TaskDraftSchema.omit({ id: true }).optional(),
       patchDraft: TaskDraftSchema.pick({ deviceId: true, startTime: true, mode: true }).partial().optional(),
       discardDraft: z.boolean().optional(),
+      /** Same as the cancel button of a confirmed task that has not started. */
+      cancelTask: z.boolean().optional(),
       focus: EntityRefSchema.optional(),
     })
     .optional(),
@@ -139,6 +141,8 @@ export type AppState = {
   scenario: 'normal' | 'offline'
   /** Device that dropped offline in this demo. Set once; only a restart clears it, so the next task can finish. */
   dropped: Device['id'] | null
+  /** Milliseconds the demo clock runs ahead of the computer's, after skipping to the start time. */
+  ahead: number
   messages: ChatMessage[]
   pending: boolean
   /** One-shot camera command. The nonce lets the same target be focused twice. `tap` = the user pointed at it, not a reply. */

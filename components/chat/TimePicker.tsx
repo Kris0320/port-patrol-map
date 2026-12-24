@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react'
 import { STYLE } from '@/components/styles'
 import { clock, startAt, startIn } from '@/lib/rules'
+import { useStore } from '@/lib/store'
 import type { StartTime } from '@/types/schema'
 
 const base = 'h-9 rounded-lg px-2.5 text-[13px] transition-colors max-md:h-11'
@@ -10,6 +11,8 @@ const off = STYLE.secondary
 const on = STYLE.selected
 
 export function TimePicker({ value, onPick }: { value: StartTime | null; onPick: (t: StartTime, label: string) => void }) {
+  const { ahead } = useStore().state
+  const now = () => Date.now() + ahead
   const [draft, setDraft] = useState('')
   /** A time picked here starts from today again. A day the user named in the chat stays. */
   const own = useRef<StartTime | null>(null)
@@ -19,7 +22,7 @@ export function TimePicker({ value, onPick }: { value: StartTime | null; onPick:
   const commit = () => {
     const [h, m] = draft.split(':').map(Number)
     if (draft && !Number.isNaN(h + m)) {
-      own.current = startAt(h, m, Date.now(), value === own.current ? null : value)
+      own.current = startAt(h, m, now(), value === own.current ? null : value)
       onPick(own.current, `${draft} 开始`)
     }
     setDraft('')
@@ -30,7 +33,7 @@ export function TimePicker({ value, onPick }: { value: StartTime | null; onPick:
       <button className={`${base} ${value?.type === 'now' ? on : off}`} onClick={() => onPick({ type: 'now' }, '立即开始')}>
         立即
       </button>
-      <button className={`${base} ${off}`} onClick={() => onPick(startIn(10, Date.now()), '10 分钟后开始')}>
+      <button className={`${base} ${off}`} onClick={() => onPick(startIn(10, now()), '10 分钟后开始')}>
         10 分钟后
       </button>
       <span className="flex items-center gap-1.5 max-md:relative">

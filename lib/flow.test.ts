@@ -260,7 +260,7 @@ test('the map says when the task is done', () => {
 
 test('after device A drops, the task can be reassigned to B and finishes', () => {
   let s = say({ ...initialState, scenario: 'offline' }, PROMPTS[2])
-  s = execute(reducer(reducer(s, { type: 'confirm', now: NOW }), { type: 'start' }))
+  s = execute(reducer(reducer(s, { type: 'confirm', now: NOW }), { type: 'start', now: NOW }))
   assert.equal(s.execution.phase, 'link_lost')
   s = reducer(s, { type: 'endTask' })
   const last = s.messages[s.messages.length - 1]
