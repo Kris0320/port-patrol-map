@@ -1,9 +1,10 @@
 'use client'
 
-import { ICONS, Icon, batteryTone } from '@/components/ui'
+import { useBatteryTone } from '@/components/device'
+import { ICONS, Icon, Segmented } from '@/components/ui'
 import { MODE_LABEL, batteryLabel, currentRoute, formatDuration, formatMeters, formatStart, preflight } from '@/lib/rules'
 import { useStore } from '@/lib/store'
-import type { PatrolMode } from '@/types/schema'
+import type { Device, PatrolMode } from '@/types/schema'
 import { EntityChip } from './EntityChip'
 import { TimePicker } from './TimePicker'
 
@@ -14,23 +15,7 @@ const Field = ({ label, children }: { label: string; children: React.ReactNode }
   </div>
 )
 
-function Segmented<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: { value: T; label: string }[]; onChange: (v: T) => void }) {
-  return (
-    <div role="radiogroup" aria-label={label} className="flex rounded-lg border border-line p-0.5">
-      {options.map((o) => (
-        <button
-          key={o.value}
-          role="radio"
-          aria-checked={o.value === value}
-          onClick={() => onChange(o.value)}
-          className={`h-8 flex-1 whitespace-nowrap rounded-md text-[13px] ${o.value === value ? 'bg-[#1B3654] text-[#CFE4FF]' : 'text-muted hover:text-ink'}`}
-        >
-          {o.label}
-        </button>
-      ))}
-    </div>
-  )
-}
+const Charge = ({ device }: { device: Device }) => <span className={useBatteryTone(device)}>{device.battery}%</span>
 
 /** Holds no copy of the task: every value is read from the shared draft. */
 export function TaskCard({ taskId }: { taskId: string }) {
@@ -55,7 +40,7 @@ export function TaskCard({ taskId }: { taskId: string }) {
       </div>
 
       {issues.length > 0 && (
-        <div role="alert" className="flex gap-2 border-b border-warn/30 bg-[#3A2C12] px-3.5 py-2.5 text-[13px] leading-relaxed text-[#FFDDA3]">
+        <div role="alert" className={`flex gap-2 border-b px-3.5 py-2.5 text-[13px] leading-relaxed ${issues.some((i) => i.code === 'battery_below_request') ? 'border-warn/30 bg-[#3A2C12] text-[#FFDDA3]' : 'border-line bg-[#263340]'}`}>
           <span className="pt-0.5"><Icon d={ICONS.alert} size={14} /></span>
           <p>{issues.map((i) => i.message).join('；')}。{issues.some((i) => i.code === 'offline' || i.code === 'battery_below_request') && '请换一台设备。'}</p>
         </div>
@@ -63,7 +48,7 @@ export function TaskCard({ taskId }: { taskId: string }) {
 
       <dl className="grid grid-cols-[1.1fr_1fr_1.25fr_0.6fr] gap-2 px-3.5 pt-3">
         {[
-          ['设备电量', <span key="b" className={batteryTone(device)}>{device.battery}%</span>],
+          ['设备电量', <Charge key="b" device={device} />],
           ['航线长度', route ? formatMeters(route.lengthM) : '—'],
           ['预计用时', route ? formatDuration(route.etaSec) : '—'],
           ['航点', route ? route.waypoints.length : '—'],

@@ -1,9 +1,10 @@
 'use client'
 
 import { useEffect } from 'react'
-import { Battery, ICONS, Icon, StatusDot } from '@/components/ui'
+import { Battery, Connection } from '@/components/device'
+import { ICONS, Icon } from '@/components/ui'
 import { distToPolygon, insidePolygon } from '@/lib/geo'
-import { MODE_LABEL, currentRoute, progressInfo, PHASE_LABEL, emphasised, formatStart, mapTag, sameRef } from '@/lib/rules'
+import { MODE_LABEL, connectionOf, currentRoute, progressInfo, PHASE_LABEL, emphasised, formatStart, mapTag, sameRef } from '@/lib/rules'
 import { useStore } from '@/lib/store'
 import type { Device, EntityRef, Execution, Point } from '@/types/schema'
 import { BaseMap } from './BaseMap'
@@ -117,6 +118,7 @@ export function MapView({ insets, onAddContext }: { insets: Insets; onAddContext
               <DeviceMarker
                 key={d.id}
                 device={d}
+                connection={connectionOf(state, d)}
                 tag={mapTag(state, d)}
                 flight={state.draft?.deviceId === d.id ? state.execution : null}
                 at={project(d.position)}
@@ -164,11 +166,13 @@ export function MapView({ insets, onAddContext }: { insets: Insets; onAddContext
 
 const TAG = { danger: 'bg-[#5A1E1E] text-[#FFC9C6]', ok: 'bg-[#123B2A] text-[#8FEBBD]', warn: 'bg-[#4A3612] text-[#FFDDA3]', muted: 'bg-[#0E1820] text-ink' }
 
-function DeviceMarker(p: { device: Device; tag: ReturnType<typeof mapTag>; flight: Execution | null; at: Point; dimmed: boolean; active: boolean; pulse: number | null; onClick: () => void }) {
+/** Same meaning as the dot: connection only. */
+const RING = { online: 'border-ok text-ok', offline: 'border-off border-dashed text-off', lost: 'border-danger border-dashed text-danger' }
+
+function DeviceMarker(p: { device: Device; connection: ReturnType<typeof connectionOf>; tag: ReturnType<typeof mapTag>; flight: Execution | null; at: Point; dimmed: boolean; active: boolean; pulse: number | null; onClick: () => void }) {
   const { device: d } = p
   const moving = p.flight?.phase === 'transit' || p.flight?.phase === 'inspecting'
-  const lost = d.connection === 'offline' && !!p.flight?.breakpoint
-  const ring = lost ? 'border-danger border-dashed text-danger' : d.connection === 'offline' ? 'border-off border-dashed text-off' : d.battery <= 40 ? 'border-warn text-warn' : 'border-ok text-ok'
+  const ring = RING[p.connection]
   return (
     <button
       onClick={p.onClick}
@@ -188,8 +192,7 @@ function DeviceMarker(p: { device: Device; tag: ReturnType<typeof mapTag>; fligh
       </span>
       {/* One label only while flying, so it covers as little of the route as possible. */}
       {!moving && <span className="flex items-center gap-1.5 whitespace-nowrap rounded-md bg-[#0E1820] px-2 py-1 text-xs">
-        <StatusDot device={d} />
-        <span>{d.connection === 'online' ? '在线' : '离线'}</span>
+        <Connection device={d} />
         <Battery device={d} />
       </span>}
       {p.tag && <span className={`${moving ? '' : '-mt-1'} whitespace-nowrap rounded-md px-2 py-1 text-xs font-medium ${TAG[p.tag.tone]}`}>{p.tag.text}</span>}

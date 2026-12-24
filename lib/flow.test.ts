@@ -3,7 +3,7 @@ import test from 'node:test'
 import { SAMPLE_REQUEST } from '@/data/seed'
 import type { AppState, EntityRef } from '@/types/schema'
 import { parseTime, respond } from './mock-ai'
-import { currentRoute, mapTag, preflight } from './rules'
+import { batteryLow, connectionOf, currentRoute, deviceBadge, mapTag, preflight } from './rules'
 import { initialState, reducer } from './store'
 
 const NOW = new Date(2026, 11, 24, 15, 0).getTime()
@@ -146,4 +146,18 @@ test('a running task cannot be edited by chat', () => {
   assert.equal(t.draft!.mode, 'zigzag')
   assert.equal(say(s, '取消').draft!.id, s.draft!.id)
   assert.match(lastText(say(s, '进度怎么样')), /飞往A区，已完成 0%/)
+})
+
+test('battery warning follows the limit the user asked for, not a fixed level', () => {
+  const b = (s: AppState) => s.devices.find((d) => d.id === 'B')!
+  assert.equal(batteryLow(b(initialState), undefined), false)
+  assert.equal(deviceBadge(initialState, b(initialState)), null)
+  const at50 = say(initialState, SAMPLE_REQUEST)
+  assert.equal(batteryLow(b(at50), at50.analysis!.minBattery), true)
+  assert.equal(deviceBadge(at50, b(at50)), '低于 50%')
+  const at30 = say(initialState, SAMPLE_REQUEST.replace('50%', '30%'))
+  assert.equal(at30.analysis!.minBattery, 30)
+  assert.equal(batteryLow(b(at30), 30), false)
+  assert.equal(deviceBadge(at30, b(at30)), '符合条件')
+  assert.equal(connectionOf(at50, at50.devices.find((d) => d.id === 'C')!), 'offline')
 })

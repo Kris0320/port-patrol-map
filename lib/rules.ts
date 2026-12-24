@@ -16,6 +16,25 @@ export function checkDevice(d: Device, minBattery: number): Verdict {
   return { deviceId: d.id, eligible: true, code: 'ok', reason: `在线，电量 ${d.battery}%，当前空闲` }
 }
 
+/** Yellow battery means exactly this. No fixed "low" level: the limit is whatever the user asked for. */
+export const batteryLow = (d: Device, minBattery?: number) =>
+  minBattery !== undefined && d.batterySource === 'live' && d.battery <= minBattery
+
+/** `lost` = went offline while running the task, as opposed to being offline all along. */
+export function connectionOf(s: Pick<AppState, 'draft' | 'execution'>, d: Device): 'online' | 'offline' | 'lost' {
+  if (d.connection === 'online') return 'online'
+  return s.draft?.deviceId === d.id && s.execution.breakpoint ? 'lost' : 'offline'
+}
+
+const belowLabel = (d: Device, min: number) => `${d.battery === min ? '未超过' : '低于'} ${min}%`
+
+/** Whether the device can be sent, in words. Offline needs no badge: the connection already says it. */
+export function deviceBadge(s: AppState, d: Device): string | null {
+  if (!s.analysis || d.connection === 'offline') return null
+  if (s.draft?.deviceId === d.id && isActive(s.execution)) return '本次任务'
+  return checkDevice(d, s.analysis.minBattery).eligible ? '符合条件' : belowLabel(d, s.analysis.minBattery)
+}
+
 export function preflight(s: Pick<AppState, 'devices' | 'analysis' | 'draft'>, now: number): PreflightIssue[] {
   if (!s.draft || !s.analysis) return []
   const issues: PreflightIssue[] = []
@@ -107,16 +126,16 @@ export function mapTag(s: AppState, d: Device): { text: string; tone: 'ok' | 'wa
     const e = s.execution
     if (e.phase === 'link_lost') return { text: '最后已知位置', tone: 'danger' }
     if (e.phase === 'ended') return { text: '任务已结束 · 最后已知位置', tone: 'danger' }
-    if (e.phase === 'reconnecting') return { text: '正在重连', tone: 'warn' }
+    if (e.phase === 'reconnecting') return { text: '正在重连', tone: 'muted' }
     if (e.phase === 'inspecting') return { text: `巡检中 ${progressInfo(e)!.percent}%`, tone: 'ok' }
     return { text: e.phase === 'completed' ? '巡检完成' : `本次任务 · ${PHASE_LABEL[e.phase]}`, tone: 'ok' }
   }
   const { minBattery } = s.analysis
   const v = checkDevice(d, minBattery)
-  const why = v.code === 'offline' ? '离线' : `${d.battery === minBattery ? '未超过' : '低于'} ${minBattery}%`
+  const why = v.code === 'offline' ? '离线' : belowLabel(d, minBattery)
   if (s.draft?.deviceId === d.id)
-    return v.eligible ? { text: '本次任务 · 符合条件', tone: 'ok' } : { text: `本次任务 · 不能执行：${why}`, tone: 'warn' }
-  if (v.eligible) return { text: '符合条件', tone: 'ok' }
+    return v.eligible ? { text: '本次任务 · 符合条件', tone: 'muted' } : { text: `本次任务 · 不能执行：${why}`, tone: v.code === 'offline' ? 'muted' : 'warn' }
+  if (v.eligible) return { text: '符合条件', tone: 'muted' }
   return v.code === 'offline' ? null : { text: why, tone: 'muted' } // "offline" is already on the label
 }
 

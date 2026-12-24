@@ -1,6 +1,7 @@
 'use client'
 
-import { Battery, ICONS, Icon } from '@/components/ui'
+import { Battery } from '@/components/device'
+import { ICONS, Icon } from '@/components/ui'
 import { MODE_LABEL, PHASE_LABEL, formatDuration, formatMeters, formatStart, progressInfo } from '@/lib/rules'
 import { DEMO_SPEED, useStore } from '@/lib/store'
 import type { Execution } from '@/types/schema'
@@ -20,8 +21,8 @@ export function MissionPanel() {
 
   const device = state.devices.find((d) => d.id === draft.deviceId)!
   const lost = e.phase === 'link_lost' || e.phase === 'ended'
-  const tone = lost ? 'text-danger' : e.phase === 'reconnecting' ? 'text-warn' : 'text-ok'
-  const bar = lost ? 'bg-danger' : e.phase === 'reconnecting' ? 'bg-warn' : 'bg-ok'
+  const tone = lost ? 'text-danger' : e.phase === 'reconnecting' ? 'text-ink' : 'text-ok'
+  const bar = lost ? 'bg-danger' : e.phase === 'reconnecting' ? 'bg-danger' : 'bg-ok'
   const current = STEP_OF[e.phase]
 
   return (

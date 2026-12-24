@@ -83,6 +83,7 @@ export const NOTES: NoteSection[] = [
       ] },
       { kind: 'compare', caption: '从旧卡片查看设备 B：修改后能看出任务仍然用设备 A', before: '06-before.webp', after: '06-after.webp' },
       { kind: 'compare', caption: '任务卡改选设备 B：修改后地图也说明不能执行的原因', before: '07-before.webp', after: '07-after.webp' },
+      { kind: 'p', text: '第二次验收后，我又发现顶部导航的颜色含义冲突：设备 B 前面是绿点，后面是黄色电量，看不出它能不能用。改为一种颜色只说一件事：圆点和地图圆圈只表示连接，电量低于用户所提条件时才变黄，能不能派用文字写明。' },
       { kind: 'p', text: '另一个 AI 对话审查出的问题，由我确认后再改。例如原方案在设备失联后还提供“返航”按钮，但这时已经无法临时下指令；还把 50% 写成了安全标准。' },
       { kind: 'p', text: '自动测试覆盖筛选、拦截、时间解析、执行、离线、重连和结束任务。完整记录见 docs/ITERATION_LOG.md，各版本截图见 docs/screenshots。' },
     ],
