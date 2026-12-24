@@ -98,6 +98,9 @@ function tick(s: AppState, dt: number, now: number): AppState {
   return next
 }
 
+/** Attached objects keep one order, whatever the click order: devices A, B, C, then the zone. */
+const rank = (r: EntityRef) => (r.kind === 'zone' ? 9 : 'ABC'.indexOf(r.id))
+
 export function reducer(s: AppState, a: Action): AppState {
   switch (a.type) {
     case 'select':
@@ -105,7 +108,7 @@ export function reducer(s: AppState, a: Action): AppState {
     case 'focus':
       return { ...s, selected: a.target, focus: { target: a.target, nonce: s.seq }, seq: s.seq + 1 }
     case 'addContext':
-      return s.context.some((c) => sameRef(c, a.target)) ? s : { ...s, context: [...s.context, a.target] }
+      return s.context.some((c) => sameRef(c, a.target)) ? s : { ...s, context: [...s.context, a.target].sort((x, y) => rank(x) - rank(y)) }
     case 'removeContext':
       return { ...s, context: s.context.filter((c) => !sameRef(c, a.target)) }
     case 'userSent':

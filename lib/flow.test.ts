@@ -95,6 +95,33 @@ test('an unclear question never offers a new screening while a task is waiting',
   assert.equal(respond('今天天气怎么样', [], initialState, NOW).suggestion, SAMPLE_REQUEST)
 })
 
+test('several attached objects keep a fixed order and are answered one by one', () => {
+  const question = '它们现在是什么状态？'
+  const attach = (targets: EntityRef[]) => targets.reduce((s, target) => reducer(s, { type: 'addContext', target }), initialState)
+  const C: EntityRef = { kind: 'device', id: 'C' }, A: EntityRef = { kind: 'device', id: 'A' }, B: EntityRef = { kind: 'device', id: 'B' }
+  const zone: EntityRef = { kind: 'zone', id: 'zoneA' }
+
+  const three = attach([C, A, B])
+  assert.deepEqual(three.context, [A, B, C])
+  const lines = names(respond(question, three.context, three, NOW)).split('\n')
+  assert.equal(lines.length, 3)
+  assert.match(lines[0], /^设备A 在线，电量 80%/)
+  assert.match(lines[1], /^设备B 在线，电量 35%/)
+  assert.match(lines[2], /^设备C 离线，电量最后上报 90%/)
+
+  const all = attach([zone, C, B, A])
+  assert.deepEqual(all.context, [A, B, C, zone])
+  const four = names(respond(question, all.context, all, NOW)).split('\n')
+  assert.deepEqual(four.slice(0, 3), lines)
+  assert.match(four[3], /^A区 在集装箱堆场/)
+
+  // A task that is waiting must not change the answer, or be changed by it.
+  const waiting = say(initialState, SAMPLE_REQUEST)
+  const r = respond(question, all.context, waiting, NOW)
+  assert.equal(names(r).split('\n').length, 4)
+  assert.equal(r.effects?.patchDraft, undefined)
+})
+
 test('time parsing', () => {
   const at = (t: string) => {
     const r = parseTime(t, NOW)

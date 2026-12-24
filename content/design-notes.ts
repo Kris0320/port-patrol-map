@@ -92,7 +92,7 @@ export const NOTES: NoteSection[] = [
       { kind: 'compare', caption: '从旧卡片查看设备 B：修改后能看出任务仍然用设备 A', before: 'assign-before.webp', after: 'assign-after.webp' },
       { kind: 'compare', caption: '初始界面：修改后设备状态的颜色含义分开，提示也能看出可以点击', before: 'start-before.webp', after: 'start-after.webp' },
       { kind: 'p', text: '其他修改，以及每个问题是我、AI 自测还是另一个审查对话发现的，见 docs/ITERATION_LOG.md。各版本截图见 docs/screenshots。' },
-      { kind: 'p', text: '自动测试覆盖筛选、拦截、时间解析、执行、离线、重连、结束后重新安排，以及主要颜色的对比度。' },
+      { kind: 'p', text: '自动测试覆盖筛选、拦截、时间解析、追问、多选对象、执行、离线、重连、结束后重新安排，以及主要颜色的对比度。' },
     ],
   },
   {

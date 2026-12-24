@@ -60,6 +60,13 @@ v1 到 v2 变化最大的是 03、06、07、08。每条修改的原因见 [迭�
 | 25 重新安排给设备 B | ![重新安排给设备 B](v7-6ee4ed1/25-reassigned-to-B.webp) | ![v8](v8-neutral/25-reassigned-to-B.webp) | ![v9](v9-input-topbar/25-reassigned-to-B.webp) |
 | 26 设备 B 完成巡检 | ![设备 B 完成巡检](v7-6ee4ed1/26-completed-by-B.webp) | ![v8](v8-neutral/26-completed-by-B.webp) | ![v9](v9-input-topbar/26-completed-by-B.webp) |
 
+## v9 新增状态
+
+| 状态 | v9 |
+|---|---|
+| 27 同时选三台设备和 A区 | ![同时选三台设备和 A区](v9-input-topbar/27-several-objects.webp) |
+| 28 逐个回答 | ![逐个回答](v9-input-topbar/28-several-objects-answered.webp) |
+
 ## 拍新版本
 
 先运行 `npm run dev`，再执行（需要 Node 22 和本机 Chrome）：

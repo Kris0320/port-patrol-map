@@ -11,10 +11,11 @@ import { Message } from './Message'
 import { MissionPanel } from './MissionPanel'
 import { PromptOption } from './PromptOption'
 
-/** One likely question about the attached object, shown as placeholder text until the user types. */
+/** One likely question about the attached objects, shown as placeholder text until the user types. */
 function suggestion(s: AppState): string | null {
-  const only = s.context.length === 1 ? s.context[0] : null
-  if (!only) return null
+  if (!s.context.length) return null
+  if (s.context.length > 1) return '它们现在是什么状态？'
+  const only = s.context[0]
   if (only.kind === 'zone') return '这个区域有多大？'
   const v = s.analysis?.verdicts.find((x) => x.deviceId === only.id)
   return v ? (v.eligible ? '为什么选这台设备？' : '为什么不能派这台设备？') : '这台设备是什么状态？'
@@ -113,7 +114,7 @@ export function ChatPanel({ inputRef, onCollapse }: { inputRef: RefObject<HTMLTe
           {state.context.length > 0 && (
             <div className="-ml-1.5 mb-1 flex flex-wrap gap-1.5">
               {state.context.map((c) => (
-                <span key={c.id} className={`flex items-center rounded-md pl-2 text-[13px] ${STYLE.selected}`}>
+                <span key={c.id} className={`flex items-center whitespace-nowrap rounded-md pl-2 text-[13px] ${STYLE.selected}`}>
                   @{refName(c)}
                   <button type="button" aria-label={`移除${refName(c)}`} onClick={() => dispatch({ type: 'removeContext', target: c })} className="p-1.5 hover:text-white">
                     <Icon d={ICONS.close} size={11} />
@@ -135,7 +136,7 @@ export function ChatPanel({ inputRef, onCollapse }: { inputRef: RefObject<HTMLTe
                 if (e.key === 'ArrowRight' && !text && hint) { e.preventDefault(); fill() }
               }}
               aria-label="输入消息"
-              placeholder={hint ?? (state.context.length ? `问问${state.context.map(refName).join('、')}` : '输入巡检需求或问题')}
+              placeholder={hint ?? '输入巡检需求或问题'}
               className="min-w-0 flex-1 resize-none bg-transparent py-1 text-sm leading-relaxed outline-none placeholder:text-faint focus-visible:outline-none"
             />
             {hint && !text && (
