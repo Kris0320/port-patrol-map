@@ -86,9 +86,11 @@ ${join(notes('AI 工具使用'))}
 
 ## 个人修改与验证
 
+前面三处是 AI 提了建议、我没有照做；这里是我自己试用时发现的问题，以及怎么验证。
+
 ${join(facts)}
 
-${fold('试用后修改的三个案例，以及两组修改前后对比图', join(changes.filter((b) => !facts.includes(b))))}
+${fold('我试用时发现的三个问题，以及其中的修改前后对比图', join(changes.filter((b) => !facts.includes(b))))}
 
 ## 尚未完成
 
