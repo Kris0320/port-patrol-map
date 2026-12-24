@@ -28,7 +28,8 @@ const user = notes('为谁设计，解决什么问题').filter((b) => b.kind ===
 // The first line tells two parts of the page apart; the titles here already do.
 const changes = notes('个人修改与验证').slice(1)
 const facts = changes.filter((b) => b.kind === 'p' && /^(用时|自动测试)/.test(b.text))
-if (tips.kind !== 'list' || user.length !== 1 || facts.length !== 2) throw new Error('The notes changed: check how README.md is put together')
+const more = changes.filter((b) => b.kind === 'p' && b.text.startsWith('其他修改'))
+if (tips.kind !== 'list' || user.length !== 1 || facts.length !== 2 || more.length !== 1) throw new Error('The notes changed: check how README.md is put together')
 
 const readme = `<!-- Generated from content/design-notes.ts by "npm run readme". Edit that file or scripts/readme.ts instead. -->
 # 港区设备态势
@@ -36,6 +37,8 @@ const readme = `<!-- Generated from content/design-notes.ts by "npm run readme".
 ${NOTES_INTRO}
 
 **在线体验：[patrol.wuqihang.com](https://patrol.wuqihang.com)**（建议优先用电脑打开；手机也做了适配，可以走完主要流程）
+
+[迭代记录：每个问题是谁发现、怎么改的](docs/ITERATION_LOG.md)
 
 ![正常巡检中：左边是地图上的航线和设备，右边是对话和执行进度](docs/screenshots/readme-patrolling.webp)
 
@@ -90,7 +93,9 @@ ${join(notes('AI 工具使用'))}
 
 ${join(facts)}
 
-${fold('我试用时发现的三个问题，以及其中的修改前后对比图', join(changes.filter((b) => !facts.includes(b))))}
+${fold('我试用时发现的三个问题，以及每个问题的修改前后对比图', join(changes.filter((b) => !facts.includes(b) && !more.includes(b))))}
+
+${join(more)}
 
 ## 尚未完成
 
@@ -105,17 +110,17 @@ ${fold('每条的具体情况，以及底图、失联动作、手机和 iPad 上
 
 ${fold('主要文件和各自的作用', `| 位置 | 内容 |
 |---|---|
-| \`types/schema.ts\` | 地图、对话和任务共用的数据格式 |
-| \`lib/rules.ts\` | 筛选、下发前检查、进度和文案 |
-| \`lib/store.tsx\` | 唯一的状态来源和模拟执行 |
-| \`lib/mock-ai.ts\` | 模拟 AI 回复 |
-| \`lib/time.ts\` | 从句子里读出开始时间 |
-| \`lib/orders.ts\` | 识别停下、返航和取消 |
-| \`lib/route.ts\` | 生成航线 |
-| \`lib/placement.ts\` | 计算详情卡位置，避开航线、航点和 A区 |
-| \`lib/colors.ts\` | 全部颜色和对比度计算 |
-| \`content/design-notes.ts\` | 页面说明和 README 共用的文字 |
-| \`components/\` | 地图、对话和外框界面 |`)}
+| [\`types/schema.ts\`](types/schema.ts) | 地图、对话和任务共用的数据格式 |
+| [\`lib/rules.ts\`](lib/rules.ts) | 筛选、下发前检查、进度和文案 |
+| [\`lib/store.tsx\`](lib/store.tsx) | 唯一的状态来源和模拟执行 |
+| [\`lib/mock-ai.ts\`](lib/mock-ai.ts) | 模拟 AI 回复 |
+| [\`lib/time.ts\`](lib/time.ts) | 从句子里读出开始时间 |
+| [\`lib/orders.ts\`](lib/orders.ts) | 识别停下、返航和取消 |
+| [\`lib/route.ts\`](lib/route.ts) | 生成航线 |
+| [\`lib/placement.ts\`](lib/placement.ts) | 计算详情卡位置，避开航线、航点和 A区 |
+| [\`lib/colors.ts\`](lib/colors.ts) | 全部颜色和对比度计算 |
+| [\`content/design-notes.ts\`](content/design-notes.ts) | 页面说明和 README 共用的文字 |
+| [\`components/\`](components) | 地图、对话和外框界面 |`)}
 `
 
 if (process.argv.includes('--check')) {

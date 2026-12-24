@@ -11,6 +11,13 @@ export type NoteSection = { title: string; blocks: NoteBlock[] }
 export const NOTES_INTRO =
   '在一张港区地图和一个对话框里，完成一次巡检：看设备状态、筛选设备、定时间、确认、执行，以及设备途中离线时怎么处理。设备数据、AI 回复和执行过程都是模拟的。'
 
+/** Notes link to files as [words](path/in/repo). README.md keeps the path; the page opens it on GitHub. */
+const REPO = 'https://github.com/Kris0320/port-patrol-map'
+export const LINK = /\[([^\]]+)\]\(([^)]+)\)/
+export const onGitHub = (path: string) => (path === '.' ? REPO : `${REPO}/${/\.\w+$/.test(path) ? 'blob' : 'tree'}/main/${path}`)
+/** On the page only, under the highlights. README.md has its own links at the top. */
+export const HIGHLIGHT_LINKS = '[迭代记录](docs/ITERATION_LOG.md) · [GitHub 代码](.)'
+
 /** Shown first and always open. NOTES below it are the details. */
 export const HIGHLIGHTS: NoteSection = {
   title: '先看重点',
@@ -19,12 +26,12 @@ export const HIGHLIGHTS: NoteSection = {
     { kind: 'p', text: '① 设备失联后，不提供返航' },
     { kind: 'p', text: 'AI 的第一版方案在失联后提供“返航”和“人工接管”。我用另一个 AI 对话审查方案时发现，失联的设备收不到指令，放这些按钮会让人误以为有用。所以只保留“尝试重连”和“结束任务并记录断点”。' },
     { kind: 'pictures', about: '设备失联后的处理', stacked: 'page', items: [{ label: 'AI 的方案原文（未采用，写代码前就去掉了）', file: 'return-proposal.webp' }, { label: '现在', file: 'offline-now.webp' }] },
-    { kind: 'p', text: '② 顶栏从两行改成一行' },
+    { kind: 'p', text: '② 圆圈不用绿色，把绿色留给“符合条件”' },
+    { kind: 'p', text: '原来在线设备的圆圈和字母都是绿色，“符合”是白色。AI 认为绿色只该表示设备状态，几轮 AI 评审也没有指出问题。我用新用户的眼光重看，发现设备 B 不符合条件，却有一大圈绿色，容易让人以为它能派。所以圆圈改成浅灰，里面换成无人机图标，绿色只用在在线小圆点、“符合条件”和任务进度上。' },
+    { kind: 'pictures', about: '按“在线且电量超过 50%”筛选后', stacked: 'always', items: [{ label: '修改前：B 不符合条件，圆圈却是绿色', file: 'green-before.webp' }, { label: '修改后：只有 A 的“符合条件”是绿色', file: 'green-after.webp' }] },
+    { kind: 'p', text: '③ 顶栏从两行改成一行' },
     { kind: 'p', text: 'AI 建议调整间距。我认为只要是两行就会挤，问题不在间距，决定改成一行。任务状态在地图和对话里已经有了，AI 建议去掉这部分重复内容，我同意。改完我发现 logo 和设备圆圈显得大，又调小了一档。' },
     { kind: 'pictures', about: '顶栏从两行改成一行', stacked: 'always', items: [{ label: '修改前', file: 'topbar-before.webp' }, { label: '修改后', file: 'topbar-after.webp' }] },
-    { kind: 'p', text: '③ 地图按真实材料配色' },
-    { kind: 'p', text: '原来地图和对话面板都接近黑色，我在手机上发现很难分清。AI 先给了整体偏棕的方案，我觉得像盖了一层棕色，不像真实场景，没有采用。最后参考港口卫星图，把地面、道路、集装箱和海面分开配色，地图和面板一眼能分开。' },
-    { kind: 'pictures', about: '地图按真实材料配色', stacked: 'page', items: [{ label: '修改前', file: 'map-before.webp' }, { label: '修改后', file: 'map-now.webp' }] },
   ],
 }
 
@@ -87,7 +94,7 @@ export const NOTES: NoteSection[] = [
       ] },
       { kind: 'p', text: '3. 地图、对话和任务卡读同一份数据' },
       { kind: 'list', items: [
-        '数据格式写在 types/schema.ts，模拟 AI 的回复要先通过格式检查才能改界面。',
+        '数据格式写在 [types/schema.ts](types/schema.ts)，模拟 AI 的回复要先通过格式检查才能改界面。',
         '筛选设备和下发前检查用同一条规则，两处结论不会冲突。',
         '航线不单独保存，由设备、区域和巡检方式算出，确认时才固定。所以改任务时地图会一起变。',
         '航点编号表示飞行顺序，也让文字和地图对得上：进度写“航点 5/10”，断点写“航点 5 和航点 6 之间”，都能在地图上找到。',
@@ -103,9 +110,9 @@ export const NOTES: NoteSection[] = [
       { kind: 'list', items: [
         '主操作用实心蓝底，次要操作比背景略亮、边框很淡，已选中用深蓝底加蓝色描边。演示场景不是产品功能，用深色底槽，选中项填充灰色，不加描边，和按钮区分开。',
         '可定位的设备和区域名用蓝色文字和下划线，设备前是小无人机图标，A区前是虚线方框；地图上的状态标签比背景更暗、没有边框，和按钮区分开。',
-        '绿色用于三处：在线的小圆点、符合条件，以及任务进度，包括已经完成的部分。设备圆圈不用绿色，在线时是浅色，里面是无人机图标，名字写在标签里；否则几台在线设备都有大绿圈，会以为都符合条件。灰色表示离线或不符合，红色表示途中失联，电量低于用户条件或任务不能执行时用黄色，蓝色外圈和蓝色“本次任务”表示这次派的设备，绿色“符合条件”表示满足用户提的条件，两者可以同时出现。白底深色图标表示正在查看的设备。',
+        '绿色用于三处：在线的小圆点、符合条件，以及任务进度，包括已经完成的部分。设备圆圈在线时是浅色，里面是无人机图标，名字写在标签里，不用绿色的原因见“先看重点”②。灰色表示离线或不符合，红色表示途中失联，电量低于用户条件或任务不能执行时用黄色，蓝色外圈和蓝色“本次任务”表示这次派的设备，绿色“符合条件”表示满足用户提的条件，两者可以同时出现。白底深色图标表示正在查看的设备。',
         '执行过程用“执行记录”按步骤列出，和 AI 回复区分开。',
-        '背景和卡片用中性深灰。地图用水泥灰地面、深灰道路、低饱和的集装箱和深蓝海面，原因见“先看重点”③。地图比面板亮，一眼能分开。界面里的蓝色只用于主按钮、已选中的选项、本次任务的设备、可定位的名称、A区和聚焦外框。AI 头像是图片，自带浅蓝色，不表示状态，也不表示可以点击。颜色集中在 lib/colors.ts 定义，主要文字、输入框边框和选中状态按 WCAG AA 的对比度要求检查过。',
+        '背景和卡片用中性深灰。地图用水泥灰地面、深灰道路、低饱和的集装箱和深蓝海面，原因见“个人修改与验证”。地图比面板亮，一眼能分开。界面里的蓝色只用于主按钮、已选中的选项、本次任务的设备、可定位的名称、A区和聚焦外框。AI 头像是图片，自带浅蓝色，不表示状态，也不表示可以点击。颜色集中在 [lib/colors.ts](lib/colors.ts) 定义，主要文字、输入框边框和选中状态按 WCAG AA 的对比度要求检查过。',
       ] },
     ],
   },
@@ -116,6 +123,7 @@ export const NOTES: NoteSection[] = [
         '开工前用 Gemini 了解行业概念和题目要求，并整理开工方案。',
         'Claude Code：Sonnet 5.5 写了第一版实现方案，Opus 5.6 复查方案、写代码并在浏览器里自测。',
         '另开一个 Claude 对话专门审查，不参与写代码，用来挑方案和界面的问题。',
+        'AI 适合查逻辑、特殊情况和对比度；第一次来的人会不会看错，要靠人来看。这次是我自己换成新用户的眼光，还没有找真实用户测试。',
         '约束方式：先定数据格式和范围，再写代码；分阶段提交；每个问题记下是谁发现的。',
       ] },
     ],
@@ -128,12 +136,13 @@ export const NOTES: NoteSection[] = [
       { kind: 'p', text: '我在浏览器里试用每个版本的主要流程，记下看不懂和容易误点的地方，提出修改后再看结果。最有代表性的是这几处：' },
       { kind: 'list', items: [
         '查看设备和派设备分不清：任务待确认时点设备 B，看不出是查看还是换设备。现在本次任务的设备有蓝色外圈和蓝色的“本次任务”，正在查看的设备是白底图标；点地图只是查看，要换设备得在任务卡里换。',
-        '颜色让人看不出设备能不能用：一开始设备 B 前面是绿点，后面是黄色电量，我先改成电量低于用户所提条件时才变黄，能不能派用文字写明。后来我以新用户的身份重看，发现圆圈加字母看不出是什么，A 和 B 都有大绿圈，会以为两台都符合条件。现在参考司空 2，圆圈里放无人机图标，名字写在标签里，圆圈不再用绿色；“符合条件”才用绿色。',
         '预设提示看不出可以点击：原来的示例请求像一条已发出的消息。我参考之前做 AI 助手的做法，改成“你可以这样问”和几条带箭头的选项。',
+        '地图和对话面板分不清：原来两者都接近黑色，我在手机上发现很难分清。AI 先给了整体偏棕的方案，我觉得像盖了一层棕色，不像真实场景，没有采用。最后参考港口卫星图，把地面、道路、集装箱和海面分开配色，地图和面板一眼能分开。',
       ] },
       { kind: 'pictures', caption: '从旧卡片查看设备 B：修改后能看出任务仍然用设备 A', items: [{ label: '修改前', file: 'assign-before.webp' }, { label: '修改后', file: 'assign-after.webp' }] },
-      { kind: 'pictures', caption: '初始界面：修改后圆圈里是无人机图标，绿色只留给在线小圆点，提示也能看出可以点击', items: [{ label: '修改前', file: 'start-before.webp' }, { label: '修改后', file: 'start-after.webp' }] },
-      { kind: 'p', text: '其他修改，以及每个问题是我、AI 自测还是另一个审查对话发现的，见 docs/ITERATION_LOG.md。各版本截图见 docs/screenshots。' },
+      { kind: 'pictures', caption: '初始界面：修改后能看出提示可以点击', items: [{ label: '修改前', file: 'start-before.webp' }, { label: '修改后', file: 'start-after.webp' }] },
+      { kind: 'pictures', caption: '地图配色：修改后地图和对话面板能分开', items: [{ label: '修改前', file: 'map-before.webp' }, { label: '修改后', file: 'map-now.webp' }] },
+      { kind: 'p', text: '其他修改，以及每个问题是我、AI 自测还是另一个审查对话发现的，见[迭代记录](docs/ITERATION_LOG.md)。各版本截图见[截图目录](docs/screenshots)。' },
       { kind: 'p', text: '自动测试覆盖筛选、拦截、时间解析、追问、多选对象、详情卡位置、执行、离线、重连、结束后重新安排，停下、返航和取消的说法，以及主要颜色的对比度（包括地图上的文字和线）。' },
     ],
   },

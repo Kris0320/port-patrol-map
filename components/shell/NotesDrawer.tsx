@@ -2,16 +2,28 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { ICONS, Icon } from '@/components/ui'
-import { HIGHLIGHTS, NOTES, NOTES_INTRO, altOf, isHeading, type NoteBlock, type Pictures } from '@/content/design-notes'
+import { STYLE } from '@/components/styles'
+import { HIGHLIGHTS, HIGHLIGHT_LINKS, LINK, NOTES, NOTES_INTRO, altOf, isHeading, onGitHub, type NoteBlock, type Pictures } from '@/content/design-notes'
 import { ImageViewer, type Picture } from './ImageViewer'
 
 const zoomable = (b: Pictures) => b.items.map((i) => ({ ...i, src: `/notes/large/${i.file}`, alt: altOf(b, i.label) }))
 type Zoom = { pictures: Picture[]; index: number }
 const NONE: Picture[] = []
 
+/** Text with [words](path) turned into links to the file on GitHub. Splitting by LINK gives text, words, path, text, and so on. */
+const Text = ({ children }: { children: string }) => (
+  <>
+    {children.split(LINK).map((part, i, all) =>
+      i % 3 === 0 ? part : i % 3 === 1 ? (
+        <a key={i} href={onGitHub(all[i + 1])} target="_blank" rel="noreferrer" title="在 GitHub 打开（新标签页）" className={`underline underline-offset-2 ${STYLE.link}`}>{part}</a>
+      ) : null,
+    )}
+  </>
+)
+
 function Block({ block: b, onZoom }: { block: NoteBlock; onZoom: (zoom: Zoom) => void }) {
   if (b.kind === 'list')
-    return <ul className="list-disc space-y-1.5 pl-5 marker:text-faint">{b.items.map((i) => <li key={i}>{i}</li>)}</ul>
+    return <ul className="list-disc space-y-1.5 pl-5 marker:text-faint">{b.items.map((i) => <li key={i}><Text>{i}</Text></li>)}</ul>
   if (b.kind === 'table')
     return (
       <table className="w-full border-collapse text-left text-[13px] leading-relaxed">
@@ -45,7 +57,7 @@ function Block({ block: b, onZoom }: { block: NoteBlock; onZoom: (zoom: Zoom) =>
       </figure>
     )
   }
-  if (!isHeading(b.text)) return <p>{b.text}</p>
+  if (!isHeading(b.text)) return <p><Text>{b.text}</Text></p>
   const Heading = /^\d/.test(b.text) ? 'h5' : 'h4'
   return <Heading className="pt-1 font-semibold text-ink">{b.text}</Heading>
 }
@@ -92,6 +104,7 @@ export function NotesDrawer({ open, onClose }: { open: boolean; onClose: () => v
           <section className="space-y-3">
             <h3 className="text-base font-semibold text-ink">{HIGHLIGHTS.title}</h3>
             {HIGHLIGHTS.blocks.map((b, i) => <Block key={i} block={b} onZoom={setZoomed} />)}
+            <p><Text>{HIGHLIGHT_LINKS}</Text></p>
           </section>
           <section>
             <h3 className="mb-3 text-base font-semibold text-ink">详细说明</h3>
