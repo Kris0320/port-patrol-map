@@ -105,7 +105,7 @@ export function mapTag(s: AppState, d: Device): { text: string; tone: 'ok' | 'wa
   if (!s.analysis) return null
   if (s.draft?.deviceId === d.id && s.execution.phase !== 'idle') {
     const e = s.execution
-    if (e.phase === 'link_lost') return { text: '离线 · 最后已知位置', tone: 'danger' }
+    if (e.phase === 'link_lost') return { text: '最后已知位置', tone: 'danger' }
     if (e.phase === 'ended') return { text: '任务已结束 · 最后已知位置', tone: 'danger' }
     if (e.phase === 'reconnecting') return { text: '正在重连', tone: 'warn' }
     if (e.phase === 'inspecting') return { text: `巡检中 ${progressInfo(e)!.percent}%`, tone: 'ok' }

@@ -61,9 +61,15 @@ const see = async (selector, text) => {
 }
 const PANEL = '[aria-label="任务执行状态"]'
 const shot = async (name) => {
+  // The newest message or button must be fully visible with some space below it.
+  const gap = await run(`(() => {
+    const box = document.querySelector('[aria-live=polite]')
+    return Math.round(box.getBoundingClientRect().bottom - box.firstElementChild.lastElementChild.getBoundingClientRect().bottom)
+  })()`)
+  if (gap < 12) errors.push(`${name}: chat end is cut off (gap ${gap}px)`)
   const { data } = await cdp('Page.captureScreenshot', { format: 'webp', quality: 82 })
   await writeFile(join(out, `${name}.webp`), Buffer.from(data, 'base64'))
-  console.log(name)
+  console.log(name, `gap ${gap}px`)
 }
 
 const parts = {
@@ -90,7 +96,7 @@ const parts = {
     await click('[role=radio]', '设备C')
     await shot('08-blocked-offline')
     await click('[role=radio]', '设备A')
-    await click('button', '确认下发')
+    await click('button', '确认下发', 2200)
     await shot('09-confirmed')
   },
   async recover() {

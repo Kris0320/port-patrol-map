@@ -86,7 +86,7 @@ function tick(s: AppState, dt: number, now: number): AppState {
       batterySource: 'last_reported',
     })
     return say({ ...lost, selected: null }, {
-      segments: [ref, ` 在 ${clock(now)} 离线，巡检中断。\n最后位置：${info.between}，已完成 ${info.percent}%。地图显示的是最后已知位置。\n离线期间无法向它下发指令。${replacementNote(lost)}`],
+      segments: [ref, ` 在 ${clock(now)} 离线，巡检中断。\n最后位置：${info.between}，已完成 ${info.percent}%。\n离线期间无法向它下发指令。${replacementNote(lost)}`],
       recovery: true,
     })
   }

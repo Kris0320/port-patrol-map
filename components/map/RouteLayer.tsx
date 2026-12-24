@@ -10,6 +10,7 @@ export function RouteLayer({ route, execution, project }: { route: Route; execut
   const { progress, phase } = execution
   const { point, leg } = pointAlong(route.path, progress * route.lengthM)
   const interrupted = phase === 'link_lost' || phase === 'ended' || phase === 'reconnecting'
+  const takeoff = phase === 'idle' || phase === 'scheduled' ? null : path[0]
   const reached = progress >= 1 ? route.waypoints.length : progress > 0 ? leg : 0
 
   return (
@@ -25,6 +26,13 @@ export function RouteLayer({ route, execution, project }: { route: Route; execut
       </g>
       {progress > 0 && (
         <polyline points={points([...path.slice(0, leg + 1), project(point)])} stroke="#3FD28B" strokeWidth="4" strokeLinejoin="round" fill="none" />
+      )}
+      {takeoff && (
+        // Label sits left of the marker: the device's own labels are below it at launch.
+        <g transform={`translate(${takeoff.x} ${takeoff.y})`}>
+          <circle r="5.5" fill="#0E1820" stroke="#9FB0BC" strokeWidth="2" />
+          <text x="-26" dy="4" textAnchor="end" fontSize="12" fill="#9FB0BC" stroke="#0E1820" strokeWidth="3" paintOrder="stroke">起飞点</text>
+        </g>
       )}
       {route.waypoints.map((w, i) => {
         const p = project(w)
