@@ -15,7 +15,7 @@ export function TopBar({ onNotes }: { onNotes: () => void }) {
       <div className="flex items-center gap-2.5">
         {/* The logo: the only light tile, so it does not look like a function. app/icon.svg is the same drawing, in colors that follow the browser. */}
         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-ink text-panel"><Icon d={ICONS.map} size={23} stroke={2} /></span>
-        <h1 className="whitespace-nowrap text-base font-bold">港区设备态势</h1>
+        <h1 className="whitespace-nowrap text-base font-bold min-[1200px]:text-lg min-[1200px]:leading-6">港区设备态势</h1>
       </div>
       <nav aria-label="设备" className="flex flex-1 items-center">
         {state.devices.map((d, i) => {
