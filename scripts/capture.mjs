@@ -1,6 +1,7 @@
 // Capture every task state at a fixed size, so versions can be compared.
 // Drives the installed Chrome over its debugging protocol; needs Node 22, no packages.
-// Usage: [SIZE=1440x900] node scripts/capture.mjs <output-dir> [url]
+// PART: plan (01-09), recover (10-15) or end (16-17). Run them in parallel; each takes under a minute.
+// Usage: [PART=plan] [SIZE=1440x900] node scripts/capture.mjs <output-dir> [url]
 import { spawn } from 'node:child_process'
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -55,10 +56,74 @@ const click = async (selector, text, ms = 1400) => {
   })()`)
   await wait(ms)
 }
+const see = async (selector, text) => {
+  while (!(await run(`[...document.querySelectorAll(${JSON.stringify(selector)})].some((e) => e.textContent.includes(${JSON.stringify(text)}))`))) await wait(100)
+}
+const PANEL = '[aria-label="任务执行状态"]'
 const shot = async (name) => {
   const { data } = await cdp('Page.captureScreenshot', { format: 'webp', quality: 82 })
   await writeFile(join(out, `${name}.webp`), Buffer.from(data, 'base64'))
   console.log(name)
+}
+
+const parts = {
+  async plan() {
+    await shot('01-initial')
+    await click('header button', '设备B')
+    await click('button', '加入对话')
+    await shot('02-device-detail-and-context')
+    await click('button', '移除设备B', 200)
+    await click('button', '关闭详情', 200)
+    await click('button', '回到全局视图')
+    await click('section button', '帮我查看', 2000)
+    await shot('03-screened-waiting-for-time')
+    await click('section button', '立即', 2400)
+    await shot('04-preview-zigzag')
+    await click('[role=radio]', '沿边环绕')
+    await shot('05-preview-perimeter')
+    await click('section li button', '设备B', 2600)
+    await shot('06-viewing-B-while-task-uses-A')
+    await click('button', '关闭详情', 200)
+    await click('button', '回到全局视图')
+    await click('[role=radio]', '设备B')
+    await shot('07-blocked-battery')
+    await click('[role=radio]', '设备C')
+    await shot('08-blocked-offline')
+    await click('[role=radio]', '设备A')
+    await click('button', '确认下发')
+    await shot('09-confirmed')
+  },
+  async recover() {
+    await click('[role=radio]', '途中离线', 100)
+    await click('section button', '帮我查看', 1500)
+    await click('section button', '立即', 1800)
+    await click('button', '确认下发', 0)
+    await see(PANEL, '已完成 9%')
+    await shot('10-flying-to-zone')
+    await see(PANEL, '已完成 45%')
+    await shot('11-patrolling')
+    await see('button', '尝试重连')
+    await wait(700)
+    await shot('12-link-lost')
+    await click('button', '尝试重连', 900)
+    await shot('13-reconnecting')
+    await see(PANEL, '已完成 70%')
+    await shot('14-resumed-from-breakpoint')
+    await see(PANEL, '已完成 100%')
+    await wait(700)
+    await shot('15-completed')
+  },
+  async end() {
+    await click('[role=radio]', '途中离线', 100)
+    await click('section button', '帮我查看', 1500)
+    await click('section button', '10 分钟后', 1800)
+    await click('button', '确认下发', 900)
+    await shot('16-scheduled')
+    await click('button', '演示：跳到开始时间', 0)
+    await see('button', '结束任务并记录断点')
+    await click('button', '结束任务并记录断点', 900)
+    await shot('17-ended-with-breakpoint')
+  },
 }
 
 try {
@@ -69,30 +134,7 @@ try {
   while (!(await run(`!!document.querySelector('[aria-label="港区示意地图"]')`))) await wait(200)
   await wait(800)
 
-  await shot('01-initial')
-  await click('header button', '设备B')
-  await click('button', '加入对话')
-  await shot('02-device-detail-and-context')
-  await click('button', '移除设备B', 200)
-  await click('button', '关闭详情', 200)
-  await click('button', '回到全局视图')
-  await click('section button', '帮我查看', 2000)
-  await shot('03-screened-waiting-for-time')
-  await click('section button', '立即', 2400)
-  await shot('04-preview-zigzag')
-  await click('[role=radio]', '沿边环绕')
-  await shot('05-preview-perimeter')
-  await click('section li button', '设备B', 2600)
-  await shot('06-viewing-B-while-task-uses-A')
-  await click('button', '关闭详情', 200)
-  await click('button', '回到全局视图')
-  await click('[role=radio]', '设备B')
-  await shot('07-blocked-battery')
-  await click('[role=radio]', '设备C')
-  await shot('08-blocked-offline')
-  await click('[role=radio]', '设备A')
-  await click('button', '确认下发')
-  await shot('09-confirmed')
+  await parts[process.env.PART ?? 'plan']()
   if (errors.length) throw new Error(`Page errors:\n${errors.join('\n')}`)
 } finally {
   clearTimeout(limit)

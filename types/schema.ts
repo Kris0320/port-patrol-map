@@ -86,8 +86,12 @@ export type PreflightIssue = z.infer<typeof PreflightIssueSchema>
 /** The only place that records execution. Device task labels are derived from it. */
 export const ExecutionSchema = z.object({
   phase: z.enum(['idle', 'scheduled', 'dispatching', 'transit', 'inspecting', 'link_lost', 'reconnecting', 'completed', 'ended']),
+  /** Share of the whole route already flown. Position, battery and labels all follow from it. */
   progress: z.number().min(0).max(1),
   route: RouteSchema.nullable(),
+  startBattery: z.number(),
+  /** Set when the link drops: last known point, never presented as the live position. */
+  breakpoint: z.object({ between: z.string(), at: z.number() }).nullable(),
 })
 export type Execution = z.infer<typeof ExecutionSchema>
 
@@ -100,6 +104,8 @@ export const AIReplySchema = z.object({
   analysis: AnalysisSchema.optional(),
   showTask: z.boolean().optional(),
   suggestion: z.string().optional(),
+  /** Shows the recovery actions, but only while the link is actually lost. */
+  recovery: z.boolean().optional(),
   effects: z
     .object({
       newDraft: TaskDraftSchema.omit({ id: true }).optional(),
@@ -123,6 +129,8 @@ export type AppState = {
   analysis: Analysis | null
   draft: TaskDraft | null
   execution: Execution
+  /** Demo switch: whether device drops offline halfway through the patrol. */
+  scenario: 'normal' | 'offline'
   messages: ChatMessage[]
   pending: boolean
   /** One-shot camera command. The nonce lets the same target be focused twice. */

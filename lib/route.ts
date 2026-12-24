@@ -3,7 +3,7 @@ import { centroid, dist, pathLength } from './geo'
 
 const LANES = 5
 const MARGIN = 28
-const SPEED = 8 // simulated cruise speed, m/s
+export const SPEED = 8 // simulated cruise speed, m/s
 
 function zigzag(poly: Point[], from: Point): Point[] {
   const ys = poly.map((p) => p.y)

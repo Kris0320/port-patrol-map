@@ -22,7 +22,7 @@ export function Workspace() {
     <StoreProvider>
       <main className="relative h-dvh overflow-hidden">
         <MapView insets={{ top: 72, right: open ? PANEL + 32 : 16, bottom: 56, left: 16 }} onAddContext={focusInput} />
-        <TopBar />
+        <TopBar onNotes={() => {}} />
         {/* Hidden, not unmounted, so typed text and scroll position survive. */}
         <div className={open ? '' : 'hidden'}>
           <ChatPanel inputRef={input} onCollapse={() => setOpen(false)} />

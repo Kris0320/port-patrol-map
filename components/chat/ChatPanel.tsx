@@ -7,6 +7,7 @@ import { refName } from '@/lib/rules'
 import { useStore } from '@/lib/store'
 import type { AppState } from '@/types/schema'
 import { Message } from './Message'
+import { MissionPanel } from './MissionPanel'
 
 /** Quick questions follow what is attached and what the user can already know. */
 function suggestions(s: AppState): string[] {
@@ -47,7 +48,9 @@ export function ChatPanel({ inputRef, onCollapse }: { inputRef: RefObject<HTMLTe
         </button>
       </header>
 
-      <div className="flex flex-1 flex-col gap-4 thin-scroll overflow-y-auto px-4 py-4" aria-live="polite">
+      <MissionPanel />
+
+      <div className="flex min-h-0 flex-1 flex-col gap-4 thin-scroll overflow-y-auto px-4 py-4" aria-live="polite">
         {empty && (
           <div className="space-y-3">
             <p className="text-sm leading-relaxed text-muted">说出要巡检的区域和选设备的条件，我来筛选并准备任务。下发前都由你确认。</p>

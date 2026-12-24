@@ -1,10 +1,19 @@
 'use client'
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState } from 'react'
-import type { AIReply, AppState, EntityRef, TaskDraft } from '@/types/schema'
+import type { AIReply, AppState, Device, EntityRef, Execution, TaskDraft } from '@/types/schema'
 import { DEVICES, ZONE } from '@/data/seed'
+import { pointAlong } from './geo'
 import { respond } from './mock-ai'
-import { confirmation, currentRoute, preflight, sameRef } from './rules'
+import { SPEED } from './route'
+import { clock, confirmation, currentRoute, formatDuration, preflight, progressInfo, replacementNote, sameRef } from './rules'
+
+const idle: Execution = { phase: 'idle', progress: 0, route: null, startBattery: 0, breakpoint: null }
+
+/** Simulation constants. The demo runs faster than the estimate shown to the user. */
+export const DEMO_SPEED = 12
+const BATTERY_PER_M = 0.0075
+const OFFLINE_AT = 0.6
 
 export const initialState: AppState = {
   devices: DEVICES,
@@ -13,7 +22,8 @@ export const initialState: AppState = {
   context: [],
   analysis: null,
   draft: null,
-  execution: { phase: 'idle', progress: 0, route: null },
+  execution: idle,
+  scenario: 'normal',
   messages: [],
   pending: false,
   focus: null,
@@ -30,15 +40,62 @@ export type Action =
   | { type: 'patchDraft'; patch: Partial<Pick<TaskDraft, 'deviceId' | 'startTime' | 'mode'>> }
   | { type: 'confirm'; now: number }
   | { type: 'cancelTask' }
+  | { type: 'start' }
+  | { type: 'dispatched' }
+  | { type: 'tick'; dt: number; now: number }
+  | { type: 'reconnect' }
+  | { type: 'reconnected' }
+  | { type: 'endTask'; now: number }
+  | { type: 'setScenario'; scenario: AppState['scenario'] }
   | { type: 'reset' }
-
-const idle: AppState['execution'] = { phase: 'idle', progress: 0, route: null }
 
 const say = (s: AppState, reply: AIReply): AppState => ({
   ...s,
   messages: [...s.messages, { id: s.seq, role: 'ai', reply, taskId: s.draft?.id ?? null }],
   seq: s.seq + 1,
 })
+
+const updateTaskDevice = (s: AppState, patch: Partial<Device>): AppState => ({
+  ...s,
+  devices: s.devices.map((d) => (d.id === s.draft!.deviceId ? { ...d, ...patch } : d)),
+})
+const setPhase = (s: AppState, patch: Partial<Execution>): AppState => ({ ...s, execution: { ...s.execution, ...patch } })
+
+function tick(s: AppState, dt: number, now: number): AppState {
+  const { phase, route, progress, startBattery, breakpoint } = s.execution
+  if ((phase !== 'transit' && phase !== 'inspecting') || !route) return s
+  const p = Math.min(1, progress + (dt * SPEED * DEMO_SPEED) / route.lengthM)
+  const flown = p * route.lengthM
+  const ref: EntityRef = { kind: 'device', id: s.draft!.deviceId }
+  const next = updateTaskDevice(setPhase(s, { progress: p }), {
+    position: pointAlong(route.path, flown).point,
+    battery: Math.round(startBattery - flown * BATTERY_PER_M),
+  })
+  const device = next.devices.find((d) => d.id === ref.id)!
+
+  if (phase === 'transit')
+    return flown >= route.transitM
+      ? say(setPhase(next, { phase: 'inspecting' }), { segments: [ref, ' 已到达 ', { kind: 'zone', id: 'zoneA' }, '，开始巡检。'] })
+      : next
+
+  // The link drops once per task; after reconnecting the patrol continues.
+  if (s.scenario === 'offline' && !breakpoint && p >= OFFLINE_AT && p < 1) {
+    const info = progressInfo(next.execution)!
+    const lost = updateTaskDevice(setPhase(next, { phase: 'link_lost', breakpoint: { between: info.between, at: now } }), {
+      connection: 'offline',
+      batterySource: 'last_reported',
+    })
+    return say({ ...lost, selected: null }, {
+      segments: [ref, ` 在 ${clock(now)} 离线，巡检中断。\n最后位置：${info.between}，已完成 ${info.percent}%。地图显示的是最后已知位置。\n离线期间无法向它下发指令。${replacementNote(lost)}`],
+      recovery: true,
+    })
+  }
+  if (p === 1)
+    return say(setPhase(next, { phase: 'completed' }), {
+      segments: [ref, ` 已完成 A区巡检，走完 ${route.waypoints.length} 个航点，剩余电量 ${device.battery}%。设备停在最后一个位置，返程需另行安排。`],
+    })
+  return next
+}
 
 export function reducer(s: AppState, a: Action): AppState {
   switch (a.type) {
@@ -67,6 +124,8 @@ export function reducer(s: AppState, a: Action): AppState {
       const next: AppState = {
         ...s,
         draft,
+        // A finished task gives way to the next one.
+        execution: fx?.newDraft || fx?.discardDraft ? idle : s.execution,
         analysis: a.reply.analysis ?? (fx?.discardDraft ? null : s.analysis),
         // A new screening result takes over the map, so an old detail card should not cover it.
         selected: a.reply.analysis ? null : s.selected,
@@ -83,14 +142,54 @@ export function reducer(s: AppState, a: Action): AppState {
       // The button is disabled too, but the rule lives here.
       if (s.execution.phase !== 'idle' || !route || preflight(s, a.now).length) return s
       return say(
-        { ...s, selected: null, execution: { phase: 'scheduled', progress: 0, route } },
+        {
+          ...s,
+          selected: null,
+          execution: {
+            phase: s.draft!.startTime!.type === 'now' ? 'dispatching' : 'scheduled',
+            progress: 0,
+            route,
+            startBattery: s.devices.find((d) => d.id === s.draft!.deviceId)!.battery,
+            breakpoint: null,
+          },
+        },
         { segments: confirmation(s.draft!, route, a.now) },
       )
     }
+    case 'start':
+      return s.execution.phase === 'scheduled' ? setPhase(s, { phase: 'dispatching' }) : s
+    case 'dispatched':
+      return s.execution.phase === 'dispatching'
+        ? say(setPhase(s, { phase: 'transit' }), { segments: ['任务已送达，', { kind: 'device', id: s.draft!.deviceId }, ' 正飞往 ', { kind: 'zone', id: 'zoneA' }, '。'] })
+        : s
+    case 'tick':
+      return tick(s, a.dt, a.now)
+    case 'reconnect':
+      return s.execution.phase === 'link_lost' ? setPhase(s, { phase: 'reconnecting' }) : s
+    case 'reconnected':
+      return s.execution.phase === 'reconnecting'
+        ? say(updateTaskDevice(setPhase(s, { phase: 'inspecting' }), { connection: 'online', batterySource: 'live' }), {
+            segments: [{ kind: 'device', id: s.draft!.deviceId }, ` 已重新连接，从断点继续巡检，预计还需 ${formatDuration(progressInfo(s.execution)!.leftSec)}。`],
+          })
+        : s
+    case 'endTask': {
+      if (s.execution.phase !== 'link_lost') return s
+      const info = progressInfo(s.execution)!
+      return say(setPhase(s, { phase: 'ended' }), {
+        segments: [
+          `任务已在 ${clock(a.now)} 结束。断点记录：${info.between}，已完成 ${info.percent}%，离线时间 ${clock(s.execution.breakpoint!.at)}。\n`,
+          { kind: 'device', id: s.draft!.deviceId },
+          ' 仍然离线，请安排人员到最后已知位置查看。',
+        ],
+      })
+    }
+    case 'setScenario':
+      return { ...s, scenario: a.scenario }
     case 'cancelTask':
+      if (!['idle', 'scheduled'].includes(s.execution.phase)) return s
       return say({ ...s, draft: null, analysis: null, execution: idle }, { segments: ['任务已取消。'] })
     case 'reset':
-      return { ...initialState, seq: s.seq }
+      return { ...initialState, seq: s.seq, scenario: s.scenario }
   }
 }
 
@@ -104,9 +203,38 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   latest.current = state
 
   useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 5000)
+    const t = setInterval(() => setNow(Date.now()), 1000)
     return () => clearInterval(t)
   }, [])
+
+  const { phase } = state.execution
+  const startTs = state.draft?.startTime?.type === 'at' ? state.draft.startTime.ts : 0
+  useEffect(() => {
+    if (phase === 'scheduled' && now >= startTs) dispatch({ type: 'start' })
+  }, [phase, now, startTs])
+
+  useEffect(() => {
+    const step = { dispatching: ['dispatched', 1400], reconnecting: ['reconnected', 2200] } as const
+    if (phase !== 'dispatching' && phase !== 'reconnecting') return
+    const t = setTimeout(() => dispatch({ type: step[phase][0] }), step[phase][1])
+    return () => clearTimeout(t)
+  }, [phase])
+
+  const moving = phase === 'transit' || phase === 'inspecting'
+  useEffect(() => {
+    if (!moving) return
+    let last = performance.now()
+    let raf = 0
+    const step = (t: number) => {
+      if (t - last >= 30) {
+        dispatch({ type: 'tick', dt: Math.min(0.1, (t - last) / 1000), now: Date.now() })
+        last = t
+      }
+      raf = requestAnimationFrame(step)
+    }
+    raf = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(raf)
+  }, [moving])
 
   const timer = useRef<ReturnType<typeof setTimeout>>()
   const send = useCallback((raw: string) => {

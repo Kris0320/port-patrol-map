@@ -40,19 +40,21 @@ export function TaskCard({ taskId }: { taskId: string }) {
   if (!draft || draft.id !== taskId)
     return <p className="rounded-lg border border-line px-3 py-2 text-[13px] text-muted">这个任务已取消或被新任务替换。</p>
 
+  if (execution.phase !== 'idle')
+    return <p className="rounded-lg border border-line px-3 py-2 text-[13px] text-muted">任务已确认，执行状态在对话顶部。</p>
+
   const device = state.devices.find((d) => d.id === draft.deviceId)!
   const route = currentRoute(state)
   const issues = preflight(state, now)
-  const confirmed = execution.phase !== 'idle'
 
   return (
     <div className="overflow-hidden rounded-xl border border-line bg-raised">
       <div className="flex items-center justify-between border-b border-line px-3.5 py-2.5">
         <h3 className="text-sm font-semibold">巡检任务</h3>
-        <span className={`text-xs ${confirmed ? 'text-ok' : 'text-muted'}`}>{confirmed ? '已确认' : '待确认'}</span>
+        <span className="text-xs text-muted">待确认</span>
       </div>
 
-      {!confirmed && issues.length > 0 && (
+      {issues.length > 0 && (
         <div role="alert" className="flex gap-2 border-b border-warn/30 bg-[#3A2C12] px-3.5 py-2.5 text-[13px] leading-relaxed text-[#FFDDA3]">
           <span className="pt-0.5"><Icon d={ICONS.alert} size={14} /></span>
           <p>{issues.map((i) => i.message).join('；')}。{issues.some((i) => i.code === 'offline' || i.code === 'battery_below_request') && '请换一台设备。'}</p>
@@ -74,13 +76,7 @@ export function TaskCard({ taskId }: { taskId: string }) {
       </dl>
       <p className="border-b border-line px-3.5 pb-2.5 pt-1.5 text-xs text-muted">航线长度和预计用时不含返程</p>
 
-      {confirmed ? (
-        <div className="space-y-1 px-3.5 py-3 text-[13px] leading-[1.9]">
-          <p><EntityChip target={{ kind: 'device', id: draft.deviceId }} /> 巡检 <EntityChip target={{ kind: 'zone', id: draft.zoneId }} /></p>
-          <p>{formatStart(draft.startTime, now)}，{MODE_LABEL[draft.mode]}</p>
-        </div>
-      ) : (
-        <div className="space-y-2.5 px-3.5 py-3">
+      <div className="space-y-2.5 px-3.5 py-3">
           <Field label="设备">
             <Segmented
               label="设备"
@@ -103,12 +99,10 @@ export function TaskCard({ taskId }: { taskId: string }) {
               onChange={(mode) => dispatch({ type: 'patchDraft', patch: { mode } })}
             />
           </Field>
-        </div>
-      )}
+      </div>
 
       <div className="flex gap-2 border-t border-line p-3">
         <button onClick={() => dispatch({ type: 'cancelTask' })} className="h-10 rounded-lg border border-line px-4 text-sm hover:border-faint">取消任务</button>
-        {!confirmed && (
           <button
             disabled={issues.length > 0}
             onClick={() => dispatch({ type: 'confirm', now: Date.now() })}
@@ -116,7 +110,6 @@ export function TaskCard({ taskId }: { taskId: string }) {
           >
             确认下发
           </button>
-        )}
       </div>
     </div>
   )

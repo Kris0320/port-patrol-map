@@ -2,10 +2,10 @@
 
 import { useEffect } from 'react'
 import { Battery, ICONS, Icon, StatusDot } from '@/components/ui'
-import { distToPolygon } from '@/lib/geo'
-import { MODE_LABEL, currentRoute, emphasised, formatStart, mapTag, sameRef } from '@/lib/rules'
+import { distToPolygon, insidePolygon } from '@/lib/geo'
+import { MODE_LABEL, currentRoute, progressInfo, PHASE_LABEL, emphasised, formatStart, mapTag, sameRef } from '@/lib/rules'
 import { useStore } from '@/lib/store'
-import type { Device, EntityRef, Point } from '@/types/schema'
+import type { Device, EntityRef, Execution, Point } from '@/types/schema'
 import { BaseMap } from './BaseMap'
 import { DetailCard } from './DetailCard'
 import { RouteLayer } from './RouteLayer'
@@ -50,7 +50,7 @@ export function MapView({ insets, onAddContext }: { insets: Insets; onAddContext
   const selectedDevice = selected?.kind === 'device' ? devices.find((d) => d.id === selected.id)! : null
 
   // Straight line from the selected device to the closest point of the zone border.
-  const link = selectedDevice && {
+  const link = selectedDevice && !insidePolygon(selectedDevice.position, zone.polygon) && {
     a: project(selectedDevice.position),
     b: nearestOnBorder(project(selectedDevice.position), zonePts),
     m: Math.round(distToPolygon(selectedDevice.position, zone.polygon)),
@@ -82,7 +82,7 @@ export function MapView({ insets, onAddContext }: { insets: Insets; onAddContext
               strokeWidth={zoneOn ? 2.5 : 1.75}
               strokeDasharray="9 6"
             />
-            {route && <RouteLayer route={route} project={project} />}
+            {route && <RouteLayer route={route} execution={state.execution} project={project} />}
             {link && !route && (
               <path d={toPath([link.a, link.b])} stroke="#E9F0F5" strokeOpacity="0.7" strokeWidth="1.5" strokeDasharray="3 5" fill="none" />
             )}
@@ -95,7 +95,7 @@ export function MapView({ insets, onAddContext }: { insets: Insets; onAddContext
           >
             {zone.name}
             {route && state.draft && (
-              <span className="ml-2 font-normal tabular-nums">{formatStart(state.draft.startTime, now)} · {MODE_LABEL[state.draft.mode]}</span>
+              <span className="ml-2 font-normal tabular-nums">{state.execution.phase === 'idle' || state.execution.phase === 'scheduled' ? formatStart(state.draft.startTime, now) : PHASE_LABEL[state.execution.phase]} · {MODE_LABEL[state.draft.mode]}</span>
             )}
           </button>
 
@@ -115,6 +115,7 @@ export function MapView({ insets, onAddContext }: { insets: Insets; onAddContext
                 key={d.id}
                 device={d}
                 tag={mapTag(state, d)}
+                flight={state.draft?.deviceId === d.id ? state.execution : null}
                 at={project(d.position)}
                 dimmed={dimmed(r)}
                 active={sameRef(selected, r)}
@@ -158,11 +159,13 @@ export function MapView({ insets, onAddContext }: { insets: Insets; onAddContext
   )
 }
 
-const TAG = { ok: 'bg-[#123B2A] text-[#8FEBBD]', warn: 'bg-[#4A3612] text-[#FFDDA3]', muted: 'bg-[#0E1820] text-ink' }
+const TAG = { danger: 'bg-[#5A1E1E] text-[#FFC9C6]', ok: 'bg-[#123B2A] text-[#8FEBBD]', warn: 'bg-[#4A3612] text-[#FFDDA3]', muted: 'bg-[#0E1820] text-ink' }
 
-function DeviceMarker(p: { device: Device; tag: ReturnType<typeof mapTag>; at: Point; dimmed: boolean; active: boolean; pulse: number | null; onClick: () => void }) {
+function DeviceMarker(p: { device: Device; tag: ReturnType<typeof mapTag>; flight: Execution | null; at: Point; dimmed: boolean; active: boolean; pulse: number | null; onClick: () => void }) {
   const { device: d } = p
-  const ring = d.connection === 'offline' ? 'border-off border-dashed text-off' : d.battery <= 40 ? 'border-warn text-warn' : 'border-ok text-ok'
+  const moving = p.flight?.phase === 'transit' || p.flight?.phase === 'inspecting'
+  const lost = d.connection === 'offline' && !!p.flight?.breakpoint
+  const ring = lost ? 'border-danger border-dashed text-danger' : d.connection === 'offline' ? 'border-off border-dashed text-off' : d.battery <= 40 ? 'border-warn text-warn' : 'border-ok text-ok'
   return (
     <button
       onClick={p.onClick}
@@ -171,16 +174,22 @@ function DeviceMarker(p: { device: Device; tag: ReturnType<typeof mapTag>; at: P
     >
       <span className="relative">
         {p.pulse !== null && <span key={p.pulse} className="ping-once absolute inset-0 rounded-full border-2 border-ink" />}
+        {moving && (
+          <svg className="absolute -inset-3" viewBox="-31 -31 62 62" aria-hidden>
+            <path d="M22 -7 L30 0 L22 7 Z" fill="#3FD28B" transform={`rotate(${progressInfo(p.flight!)!.heading})`} />
+          </svg>
+        )}
         <span className={`flex h-[38px] w-[38px] items-center justify-center rounded-full border-[2.5px] bg-[#0E1820] text-[15px] font-bold ${ring} ${p.active ? 'ring-2 ring-ink ring-offset-2 ring-offset-[#0E1820]' : ''}`}>
           {d.id}
         </span>
       </span>
-      <span className="flex items-center gap-1.5 whitespace-nowrap rounded-md bg-[#0E1820] px-2 py-1 text-xs">
+      {/* One label only while flying, so it covers as little of the route as possible. */}
+      {!moving && <span className="flex items-center gap-1.5 whitespace-nowrap rounded-md bg-[#0E1820] px-2 py-1 text-xs">
         <StatusDot device={d} />
         <span>{d.connection === 'online' ? '在线' : '离线'}</span>
         <Battery device={d} />
-      </span>
-      {p.tag && <span className={`-mt-1 whitespace-nowrap rounded-md px-2 py-1 text-xs font-medium ${TAG[p.tag.tone]}`}>{p.tag.text}</span>}
+      </span>}
+      {p.tag && <span className={`${moving ? '' : '-mt-1'} whitespace-nowrap rounded-md px-2 py-1 text-xs font-medium ${TAG[p.tag.tone]}`}>{p.tag.text}</span>}
     </button>
   )
 }

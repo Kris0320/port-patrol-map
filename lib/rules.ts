@@ -1,4 +1,5 @@
-import type { AppState, Device, EntityRef, PreflightIssue, Route, Segment, StartTime, TaskDraft, Verdict } from '@/types/schema'
+import type { AppState, Device, EntityRef, Execution, PreflightIssue, Route, Segment, StartTime, TaskDraft, Verdict } from '@/types/schema'
+import { insidePolygon, distToPolygon, pointAlong } from './geo'
 import { generateRoute } from './route'
 
 /** One rule for both the AI's screening and the task card's check, so they cannot disagree. */
@@ -38,8 +39,52 @@ export function currentRoute(s: AppState): Route | null {
 
 export function deviceTaskLabel(s: AppState, d: Device): string {
   if (d.connection === 'offline') return '无法获取'
-  if (s.draft?.deviceId === d.id && s.execution.phase === 'scheduled') return '巡检A区，待执行'
-  return '空闲'
+  return s.draft?.deviceId === d.id && isActive(s.execution) ? `巡检A区，${PHASE_LABEL[s.execution.phase]}` : '空闲'
+}
+
+export const PHASE_LABEL: Record<Execution['phase'], string> = {
+  idle: '待确认',
+  scheduled: '等待开始',
+  dispatching: '下发中',
+  transit: '飞往A区',
+  inspecting: '巡检中',
+  link_lost: '设备离线',
+  reconnecting: '正在重连',
+  completed: '已完成',
+  ended: '已结束',
+}
+
+/** Confirmed and not finished: the task cannot be edited or replaced. */
+export const isActive = (e: Execution) => !['idle', 'completed', 'ended'].includes(e.phase)
+
+/** Everything the panel, map and chat say about progress comes from here. */
+export function progressInfo(e: Execution) {
+  const { route, progress } = e
+  if (!route) return null
+  const { leg, heading } = pointAlong(route.path, progress * route.lengthM)
+  const n = route.waypoints.length
+  const name = (i: number) => (i === 0 ? '起点' : `航点 ${((i - 1) % n) + 1}`)
+  return {
+    heading,
+    percent: Math.floor(progress * 100),
+    reached: progress >= 1 ? n : Math.min(n, leg),
+    between: `${name(leg)} 和${name(leg + 1)} 之间`,
+    flownM: progress * route.lengthM,
+    leftSec: (1 - progress) * route.etaSec,
+  }
+}
+
+export function zoneDistance(d: Device, s: Pick<AppState, 'zone'>) {
+  return insidePolygon(d.position, s.zone.polygon) ? null : Math.round(distToPolygon(d.position, s.zone.polygon))
+}
+
+/** Whether another device could take over. Uses the same check as the first screening. */
+export function replacementNote(s: AppState): string {
+  const min = s.analysis!.minBattery
+  const others = s.devices.filter((d) => d.id !== s.draft!.deviceId).map((d) => ({ d, v: checkDevice(d, min) }))
+  const able = others.filter((o) => o.v.eligible)
+  if (able.length) return `${able.map((o) => o.d.name).join('、')}符合条件，可以先结束本次任务，再重新安排。`
+  return `${others.map(({ d, v }) => `${d.name} ${v.code === 'offline' ? '离线' : `电量 ${d.battery}%，低于你要求的 ${min}%`}`).join('，')}，都不能接替。`
 }
 
 export function batteryLabel(d: Device) {
@@ -56,8 +101,16 @@ export function emphasised(s: AppState): EntityRef[] {
 }
 
 /** Short result for the map label. `task` marks the device the current task would use. */
-export function mapTag(s: AppState, d: Device): { text: string; tone: 'ok' | 'warn' | 'muted' } | null {
+export function mapTag(s: AppState, d: Device): { text: string; tone: 'ok' | 'warn' | 'danger' | 'muted' } | null {
   if (!s.analysis) return null
+  if (s.draft?.deviceId === d.id && s.execution.phase !== 'idle') {
+    const e = s.execution
+    if (e.phase === 'link_lost') return { text: '离线 · 最后已知位置', tone: 'danger' }
+    if (e.phase === 'ended') return { text: '任务已结束 · 最后已知位置', tone: 'danger' }
+    if (e.phase === 'reconnecting') return { text: '正在重连', tone: 'warn' }
+    if (e.phase === 'inspecting') return { text: `巡检中 ${progressInfo(e)!.percent}%`, tone: 'ok' }
+    return { text: e.phase === 'completed' ? '巡检完成' : `本次任务 · ${PHASE_LABEL[e.phase]}`, tone: 'ok' }
+  }
   const { minBattery } = s.analysis
   const v = checkDevice(d, minBattery)
   const why = v.code === 'offline' ? '离线' : `${d.battery === minBattery ? '未超过' : '低于'} ${minBattery}%`
@@ -70,9 +123,15 @@ export function mapTag(s: AppState, d: Device): { text: string; tone: 'ok' | 'wa
 /** Detail card note: which device the task uses, and why this one can or cannot be used. */
 export function taskNote(s: AppState, d: Device): string | null {
   if (!s.analysis || !s.draft) return null
+  const { phase } = s.execution
+  if (s.draft.deviceId === d.id && phase !== 'idle')
+    return d.connection === 'offline'
+      ? '离线前正在执行本次任务。地图显示的是最后已知位置，不是实时位置。'
+      : phase === 'completed' ? '这台设备刚完成本次任务。' : '这台设备正在执行本次任务。'
+  if (phase === 'completed' || phase === 'ended') return null
   const v = checkDevice(d, s.analysis.minBattery)
   if (s.draft.deviceId === d.id) return v.eligible ? '本次任务使用这台设备。' : `本次任务选了这台设备，但不能执行：${v.reason}。`
-  return `本次任务使用设备${s.draft.deviceId}。${v.eligible ? '这台也符合条件，可在任务卡里换。' : `这台不符合条件：${v.reason}。`}`
+  return `本次任务使用设备${s.draft.deviceId}。${v.eligible ? phase === 'idle' ? '这台也符合条件，可在任务卡里换。' : '这台也符合条件。' : `这台不符合条件：${v.reason}。`}`
 }
 
 export const sameRef = (a: EntityRef | null, b: EntityRef | null) => !!a && !!b && a.kind === b.kind && a.id === b.id

@@ -1,7 +1,6 @@
 import { AIReplySchema, type AIReply, type AppState, type EntityRef, type PatrolMode, type Segment, type StartTime } from '@/types/schema'
 import { SAMPLE_REQUEST } from '@/data/seed'
-import { distToPolygon } from './geo'
-import { batteryLabel, checkDevice, deviceTaskLabel, startAt, startIn } from './rules'
+import { PHASE_LABEL, batteryLabel, checkDevice, deviceTaskLabel, formatDuration, isActive, progressInfo, startAt, startIn, zoneDistance } from './rules'
 
 const ZONE_REF: EntityRef = { kind: 'zone', id: 'zoneA' }
 
@@ -43,14 +42,16 @@ export function respond(text: string, context: EntityRef[], s: AppState, now: nu
 function route(text: string, context: EntityRef[], s: AppState, now: number): AIReply {
   const refs = mentioned(text, context)
   const devices = refs.filter((r) => r.kind === 'device')
-  const locked = s.execution.phase !== 'idle'
+  const locked = isActive(s.execution)
+  const finished = s.execution.phase === 'completed' || s.execution.phase === 'ended'
+  const notEditable = s.execution.phase === 'scheduled' ? '任务已确认，不能直接修改。请先取消它，再重新安排。' : '任务正在执行，不能修改或取消。等它结束后可以重新安排。'
   const time = parseTime(text, now)
   const mode = parseMode(text)
   const threshold = text.match(/电量[^\d，。]{0,6}(\d{1,3})\s*%/)
 
   // 1. Screening request
   if (threshold && /安排|派|巡检|筛选|哪些|哪台/.test(text)) {
-    if (locked) return { segments: ['当前任务已确认。要重新筛选，请先在任务卡里取消它。'] }
+    if (locked) return { segments: [notEditable] }
     if (/低于|不足|小于|不到/.test(threshold[0]))
       return { segments: ['我目前只能按“电量超过某个值”筛选，请换个说法。'] }
     const minBattery = Math.min(100, Number(threshold[1]))
@@ -73,12 +74,20 @@ function route(text: string, context: EntityRef[], s: AppState, now: number): AI
     }
   }
 
+  if (s.execution.route && /进度|到哪|多久|还要/.test(text)) {
+    const info = progressInfo(s.execution)!
+    const base: Segment[] = [{ kind: 'device', id: s.draft!.deviceId }, ` ${PHASE_LABEL[s.execution.phase]}，已完成 ${info.percent}%`]
+    return { segments: [...base, locked && s.execution.phase !== 'link_lost' ? `，预计还需 ${formatDuration(info.leftSec)}。` : '。'] }
+  }
+
   // 2. Why can('t) this device go?
   if (/为什么|为何|原因/.test(text) && devices.length) {
     const minBattery = s.analysis?.minBattery
     if (minBattery === undefined) return describe(refs, s, ['还没有筛选条件，所以没有排除任何设备。'])
     return {
       segments: devices.flatMap((r, i) => {
+        if (s.draft?.deviceId === r.id && s.execution.phase !== 'idle')
+          return [i ? '\n' : '', r, ` 被选中，是因为筛选时在线，且电量超过你要求的 ${minBattery}%。`]
         const v = checkDevice(s.devices.find((d) => d.id === r.id)!, minBattery)
         return [i ? '\n' : '', r, v.eligible ? ` 可以派：${v.reason}。` : ` 不能派：${v.reason}。`]
       }),
@@ -88,22 +97,23 @@ function route(text: string, context: EntityRef[], s: AppState, now: number): AI
 
   // 3. Text never dispatches a task; only the button does.
   if (/^(确认|执行|下发|开始吧|可以)/.test(text.trim()))
-    return s.draft
+    return s.draft && s.execution.phase === 'idle'
       ? s.draft.startTime
         ? { segments: ['为避免误下发，请核对任务卡后点“确认下发”。'], showTask: true }
         : { segments: ['还没有开始时间，请先选一个，再确认任务。'] }
       : { segments: ['现在还没有待确认的任务。'], suggestion: SAMPLE_REQUEST }
 
   if (/取消|不巡检了/.test(text)) {
-    if (!s.draft) return { segments: ['现在没有任务可以取消。'] }
-    if (locked) return { segments: ['任务已确认，请在任务卡里取消。'] }
+    if (!s.draft || finished) return { segments: ['现在没有任务可以取消。'] }
+    if (locked) return { segments: [s.execution.phase === 'scheduled' ? '任务还没开始，请点对话顶部的“取消任务”。' : notEditable] }
     return { segments: ['已取消这次任务，没有下发任何指令。'], effects: { discardDraft: true } }
   }
 
   // 4. Edits to the current draft
   const swap = /换|改|派|安排/.test(text) && devices.length === 1 ? devices[0] : null
   if (s.draft && (time || mode || swap)) {
-    if (locked) return { segments: ['任务已确认，不能直接修改。请先在任务卡里取消。'] }
+    if (finished) return { segments: ['上一个任务已经结束。要再次巡检，请重新说明条件。'], suggestion: SAMPLE_REQUEST }
+    if (locked) return { segments: [notEditable] }
     const willHaveTime = !!(time ?? s.draft.startTime)
     const device = s.devices.find((d) => d.id === (swap?.id ?? s.draft!.deviceId))!
     const v = checkDevice(device, s.analysis!.minBattery)
@@ -148,7 +158,7 @@ function describe(refs: EntityRef[], s: AppState, lead: Segment[] = []): AIReply
     const d = s.devices.find((x) => x.id === r.id)!
     return [
       r,
-      ` ${d.connection === 'online' ? '在线' : '离线'}，电量${d.batterySource === 'live' ? ' ' : ''}${batteryLabel(d)}，当前任务${d.connection === 'online' ? '：' : ''}${deviceTaskLabel(s, d)}，距 A区约 ${Math.round(distToPolygon(d.position, s.zone.polygon))} 米。`,
+      ` ${d.connection === 'online' ? '在线' : '离线'}，电量${d.batterySource === 'live' ? ' ' : ''}${batteryLabel(d)}，当前任务${d.connection === 'online' ? '：' : ''}${deviceTaskLabel(s, d)}，${zoneDistance(d, s) === null ? '位于 A区内' : `距 A区约 ${zoneDistance(d, s)} 米`}。`,
     ]
   })
   return {

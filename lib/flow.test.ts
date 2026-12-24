@@ -35,7 +35,7 @@ test('devices B and C are blocked even if confirm is forced', () => {
     assert.equal(currentRoute(t), null)
     assert.equal(reducer(t, { type: 'confirm', now: NOW }).execution.phase, 'idle')
   }
-  assert.equal(reducer(s, { type: 'confirm', now: NOW }).execution.phase, 'scheduled')
+  assert.equal(reducer(s, { type: 'confirm', now: NOW }).execution.phase, 'dispatching')
 })
 
 test('an expired start time blocks confirm', () => {
@@ -91,4 +91,59 @@ test('the confirmation repeats the edited task, not the earlier chat', () => {
   assert.ok(last.role === 'ai')
   const text = last.reply.segments.filter((x) => typeof x === 'string').join('')
   assert.match(text, /今天 16:00 开始，沿边环绕巡检.*不含返程/)
+})
+
+const execute = (s: AppState) => {
+  s = reducer(reducer(s, { type: 'confirm', now: NOW }), { type: 'dispatched' })
+  for (let i = 0; i < 2000 && ['transit', 'inspecting'].includes(s.execution.phase); i++) s = reducer(s, { type: 'tick', dt: 0.05, now: NOW })
+  return s
+}
+const lastText = (s: AppState) => {
+  const m = s.messages[s.messages.length - 1]
+  return m.role === 'ai' ? m.reply.segments.filter((x) => typeof x === 'string').join('') : m.text
+}
+const A = (s: AppState) => s.devices[0]
+
+test('normal run finishes at the last waypoint and uses battery', () => {
+  const s = execute(say(say(initialState, SAMPLE_REQUEST), '现在'))
+  assert.equal(s.execution.phase, 'completed')
+  assert.ok(A(s).battery < 80 && A(s).battery > 50)
+  const end = s.execution.route!.path[s.execution.route!.path.length - 1]
+  assert.ok(Math.hypot(A(s).position.x - end.x, A(s).position.y - end.y) < 0.01)
+  // A new request replaces the finished task.
+  const t = say(s, SAMPLE_REQUEST)
+  assert.equal(t.execution.phase, 'idle')
+  assert.equal(currentRoute(t), null)
+})
+
+test('offline: no replacement, reconnect resumes from the same point', () => {
+  const lost = execute(say(say({ ...initialState, scenario: 'offline' }, SAMPLE_REQUEST), '现在'))
+  assert.equal(lost.execution.phase, 'link_lost')
+  assert.equal(A(lost).batterySource, 'last_reported')
+  assert.match(lastText(lost), /设备B 电量 35%，低于你要求的 50%，设备C 离线，都不能接替/)
+  assert.equal(reducer(lost, { type: 'tick', dt: 1, now: NOW }), lost)
+  assert.equal(reducer(lost, { type: 'cancelTask' }), lost)
+  let s = reducer(reducer(lost, { type: 'reconnect' }), { type: 'reconnected' })
+  assert.equal(s.execution.progress, lost.execution.progress)
+  assert.equal(A(s).connection, 'online')
+  for (let i = 0; i < 2000 && s.execution.phase === 'inspecting'; i++) s = reducer(s, { type: 'tick', dt: 0.05, now: NOW })
+  assert.equal(s.execution.phase, 'completed')
+})
+
+test('offline: ending records the breakpoint and keeps the device offline', () => {
+  const lost = execute(say(say({ ...initialState, scenario: 'offline' }, SAMPLE_REQUEST), '现在'))
+  const s = reducer(lost, { type: 'endTask', now: NOW })
+  assert.equal(s.execution.phase, 'ended')
+  assert.match(lastText(s), /断点记录：航点 \d+ 和航点 \d+ 之间，已完成 60%/)
+  const t = say(s, SAMPLE_REQUEST)
+  assert.equal(t.draft, null)
+})
+
+test('a running task cannot be edited by chat', () => {
+  let s = reducer(say(say(initialState, SAMPLE_REQUEST), '现在'), { type: 'confirm', now: NOW })
+  s = reducer(s, { type: 'dispatched' })
+  const t = say(s, '改成沿边环绕')
+  assert.equal(t.draft!.mode, 'zigzag')
+  assert.equal(say(s, '取消').draft!.id, s.draft!.id)
+  assert.match(lastText(say(s, '进度怎么样')), /飞往A区，已完成 0%/)
 })

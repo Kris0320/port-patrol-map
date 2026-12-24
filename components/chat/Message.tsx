@@ -13,7 +13,7 @@ const latestTaskCard = (s: AppState) =>
   s.messages.reduce<number | null>((id, m) => (m.role === 'ai' && m.reply.showTask ? m.id : id), null)
 
 export function Message({ message: m }: { message: ChatMessage }) {
-  const { state, send } = useStore()
+  const { state, send, dispatch } = useStore()
 
   if (m.role === 'user')
     return (
@@ -39,6 +39,16 @@ export function Message({ message: m }: { message: ChatMessage }) {
         latestTaskCard(state) === m.id
           ? <TaskCard taskId={m.taskId} />
           : <p className="text-[13px] text-muted">任务卡已移到下方最新一条。</p>
+      )}
+      {reply.recovery && state.execution.phase === 'link_lost' && m.taskId === state.draft?.id && (
+        <div className="flex gap-2">
+          <button onClick={() => dispatch({ type: 'reconnect' })} className="h-10 flex-1 rounded-lg bg-action text-sm font-semibold text-white hover:bg-[#2F74E6]">
+            尝试重连
+          </button>
+          <button onClick={() => dispatch({ type: 'endTask', now: Date.now() })} className="h-10 rounded-lg border border-line px-3 text-sm hover:border-faint">
+            结束任务并记录断点
+          </button>
+        </div>
       )}
       {reply.suggestion && (
         <button onClick={() => send(reply.suggestion!)} className="rounded-lg border border-line px-3 py-2 text-left text-[13px] leading-relaxed hover:border-faint hover:bg-raised">
