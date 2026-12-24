@@ -3,57 +3,47 @@
 import { Battery, Connection, RING } from '@/components/device'
 import { STYLE } from '@/components/styles'
 import { ICONS, Icon } from '@/components/ui'
-import { connectionOf, deviceBadge, fleetSummary } from '@/lib/rules'
+import { connectionOf, fleetSummary } from '@/lib/rules'
 import { useStore } from '@/lib/store'
 import { ScenarioSwitch } from './ScenarioSwitch'
 
-/** Three groups: product, devices, demo tools. The space between groups is far wider than inside them. */
+/** One line, three groups: product, devices, demo tools. What a device is doing for the task is on the map and in the chat, not here. */
 export function TopBar({ onNotes }: { onNotes: () => void }) {
   const { state, dispatch } = useStore()
-  const { dropped } = state
   return (
-    <header className="absolute inset-x-0 top-0 z-20 flex h-16 items-center gap-6 border-b border-line bg-panel px-4 max-md:justify-between min-[1200px]:gap-10">
+    <header className="absolute inset-x-0 top-0 z-20 flex h-16 items-center gap-6 border-b border-line bg-panel px-4 max-md:justify-between md:max-[999px]:gap-3 min-[1200px]:gap-8 min-[1440px]:gap-10">
       <div className="flex items-center gap-2.5">
         {/* The logo: the only light tile, so it does not look like a function. app/icon.svg is the same drawing, in colors that follow the browser. */}
         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-ink text-panel"><Icon d={ICONS.map} size={23} stroke={2} /></span>
-        {/* Same row heights as the devices on the right, so both lines sit level with theirs. No gap: the two lines then match the height of the 32px logo and circles. No status color here: each device has its own. */}
+        {/* Phones have no device row, so they get the counts instead. The two lines match the height of the 32px logo. */}
         <div className="flex flex-col whitespace-nowrap">
           <h1 className="text-base font-bold leading-5">港区设备态势</h1>
-          <p className="text-xs leading-5 tabular-nums text-muted">{fleetSummary(state.devices)}</p>
+          <p className="text-xs leading-5 tabular-nums text-muted md:hidden">{fleetSummary(state.devices)}</p>
         </div>
       </div>
       <nav aria-label="设备" className="flex flex-1 items-center max-md:hidden">
-        {state.devices.map((d, i) => {
-          const badge = deviceBadge(state, d)
-          return (
-            <div key={d.id} className="flex items-center">
-              {i > 0 && <span aria-hidden className="mx-1 h-9 w-px bg-line min-[1200px]:mx-2" />}
-              <button
-                title={`在地图中定位${d.name}`}
-                onClick={() => dispatch({ type: 'focus', target: { kind: 'device', id: d.id } })}
-                className="flex h-[52px] items-center gap-2 whitespace-nowrap rounded-lg px-1.5 text-left hover:bg-raised min-[1200px]:gap-2.5 min-[1200px]:px-2"
-              >
-                <span aria-hidden className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 bg-label text-[13px] font-bold ${RING[connectionOf(state, d)]}`}>
-                  {d.id}
-                </span>
-                <span className="flex flex-col">
-                  <span className="flex items-center gap-2 text-[13px] leading-5">
-                    <span className="font-medium">{d.name}</span>
-                    <Connection device={d} dot={false} />
-                  </span>
-                  <span className="flex h-5 items-center gap-1.5 text-xs">
-                    <Battery device={d} />
-                    {badge && <span className={`px-1.5 tabular-nums leading-[18px] ${STYLE.tag}`}>{badge}</span>}
-                  </span>
-                </span>
-              </button>
-            </div>
-          )
-        })}
+        {state.devices.map((d, i) => (
+          <div key={d.id} className="flex items-center">
+            {i > 0 && <span aria-hidden className="mx-0.5 h-5 w-px bg-line min-[1200px]:mx-2" />}
+            <button
+              title={`在地图中定位${d.name}`}
+              onClick={() => dispatch({ type: 'focus', target: { kind: 'device', id: d.id } })}
+              className="flex h-10 items-center gap-1.5 whitespace-nowrap rounded-lg px-1.5 text-[13px] hover:bg-raised max-[999px]:px-1 min-[1200px]:gap-2 min-[1200px]:px-2"
+            >
+              <span aria-hidden className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 bg-label text-xs font-bold ${RING[connectionOf(state, d)]}`}>
+                {d.id}
+              </span>
+              {/* Portrait tablets: the letter in the circle is enough to see, the name stays for screen readers. */}
+              <span className="font-medium max-[899px]:sr-only">{d.name}</span>
+              <Connection device={d} dot={false} />
+              <Battery device={d} foldBelow1280 />
+            </button>
+          </div>
+        ))}
       </nav>
       <div className="flex items-center gap-3">
-        <div className="flex flex-col gap-1 whitespace-nowrap max-md:hidden min-[1200px]:flex-row min-[1200px]:items-center min-[1200px]:gap-2" title={dropped ? '每次演示只离线一次，点“重新开始”后可以再选' : undefined}>
-          <span className="text-xs leading-none text-muted">演示场景</span>
+        <div className="flex items-center gap-2 whitespace-nowrap max-md:hidden">
+          <span className="text-xs leading-none text-muted max-[999px]:hidden">演示场景</span>
           <ScenarioSwitch />
         </div>
         <button onClick={onNotes} aria-label="设计与迭代说明" title="设计与迭代说明" className={`flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-[13px] max-md:-mr-3 max-md:h-11 max-md:w-11 max-md:border-transparent max-md:bg-transparent max-md:text-muted max-md:hover:bg-transparent max-md:active:bg-lift max-md:[&>svg]:h-5 max-md:[&>svg]:w-5 ${STYLE.secondary}`}>

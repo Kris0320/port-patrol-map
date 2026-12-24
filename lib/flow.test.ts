@@ -3,7 +3,7 @@ import test from 'node:test'
 import { PROMPTS, SAMPLE_REQUEST } from '@/data/seed'
 import type { AIReply, AppState, EntityRef } from '@/types/schema'
 import { respond } from './mock-ai'
-import { batteryLow, connectionOf, currentRoute, deviceBadge, fleetSummary, mapTag, preflight } from './rules'
+import { batteryLow, connectionOf, currentRoute, fleetSummary, mapTag, preflight } from './rules'
 import { initialState, reducer } from './store'
 import { readTime } from './time'
 
@@ -225,14 +225,14 @@ test('a running task cannot be edited by chat', () => {
 test('battery warning follows the limit the user asked for, not a fixed level', () => {
   const b = (s: AppState) => s.devices.find((d) => d.id === 'B')!
   assert.equal(batteryLow(b(initialState), undefined), false)
-  assert.equal(deviceBadge(initialState, b(initialState)), null)
+  assert.equal(mapTag(initialState, b(initialState)), null)
   const at50 = say(initialState, SAMPLE_REQUEST)
   assert.equal(batteryLow(b(at50), at50.analysis!.minBattery), true)
-  assert.equal(deviceBadge(at50, b(at50)), '低于 50%')
+  assert.equal(mapTag(at50, b(at50))!.text, '低于 50%')
   const at30 = say(initialState, SAMPLE_REQUEST.replace('50%', '30%'))
   assert.equal(at30.analysis!.minBattery, 30)
   assert.equal(batteryLow(b(at30), 30), false)
-  assert.equal(deviceBadge(at30, b(at30)), '符合条件')
+  assert.equal(mapTag(at30, b(at30))!.text, '符合条件')
   assert.equal(connectionOf(at50, at50.devices.find((d) => d.id === 'C')!), 'offline')
 })
 
@@ -252,10 +252,9 @@ test('asking for status "now" does not set the start time', () => {
   assert.equal(say(say(initialState, SAMPLE_REQUEST), PROMPTS[1]).draft!.startTime, null)
 })
 
-test('top bar and map agree once the task runs', () => {
+test('the map says when the task is done', () => {
   const done = execute(say(say(initialState, SAMPLE_REQUEST), '现在'))
   const d = done.devices[0]
-  assert.equal(deviceBadge(done, d), '巡检完成')
   assert.equal(mapTag(done, d)!.text, '巡检完成')
 })
 
@@ -290,7 +289,7 @@ test('no reassign option when no other device qualifies', () => {
   assert.equal(last.role === 'ai' && last.reply.suggestion, undefined)
 })
 
-test('the top bar counts online and offline devices as they are now', () => {
+test('the counts on phones follow online and offline devices as they are now', () => {
   const count = (s: AppState) => fleetSummary(s.devices).replace(/\u00a0/g, ' ')
   assert.equal(count(initialState), '2 台在线 · 1 台离线')
   const lost = execute(say(say({ ...initialState, scenario: 'offline' }, SAMPLE_REQUEST), '现在'))

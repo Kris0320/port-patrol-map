@@ -34,19 +34,11 @@ export function fleetSummary(devices: Device[]): string {
 
 const belowLabel = (d: Device, min: number) => `${d.battery === min ? '未超过' : '低于'} ${min}%`
 
-/** What the task device is doing. The top bar and the map both read this. Null = nothing beyond "offline". */
+/** What the task device is doing, for its label on the map. Null = nothing beyond "offline". */
 function taskStatus(e: Execution): string | null {
   if (e.phase === 'inspecting') return `巡检中 ${progressInfo(e)!.percent}%`
   if (e.phase === 'completed') return '巡检完成'
   return e.phase === 'link_lost' ? null : PHASE_LABEL[e.phase]
-}
-
-/** Top bar: task status for the device that runs it, otherwise whether it can be sent. */
-export function deviceBadge(s: AppState, d: Device): string | null {
-  if (!s.analysis) return null
-  if (s.draft?.deviceId === d.id && s.execution.phase !== 'idle') return taskStatus(s.execution)
-  if (d.connection === 'offline') return null
-  return checkDevice(d, s.analysis.minBattery).eligible ? '符合条件' : belowLabel(d, s.analysis.minBattery)
 }
 
 export function preflight(s: Pick<AppState, 'devices' | 'analysis' | 'draft'>, now: number): PreflightIssue[] {

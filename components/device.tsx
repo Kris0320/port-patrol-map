@@ -1,6 +1,6 @@
 'use client'
 
-import { batteryLow, connectionOf } from '@/lib/rules'
+import { batteryLabel, batteryLow, connectionOf } from '@/lib/rules'
 import { useStore } from '@/lib/store'
 import type { Device } from '@/types/schema'
 
@@ -30,17 +30,21 @@ export function useBatteryTone(device: Device) {
   return batteryLow(device, state.analysis?.minBattery) ? 'text-warn' : 'text-ink'
 }
 
-/** `short` leaves "last reported" to the gray color, the dashed circle and screen readers. For crowded phone maps only. */
-export function Battery({ device: d, short }: { device: Device; short?: boolean }) {
+/**
+ * `short` leaves "last reported" to the gray color, the dashed circle and screen readers. For crowded phone maps only.
+ * `foldBelow1280` does the same in a narrow top bar, where hovering also shows it.
+ */
+export function Battery({ device: d, short, foldBelow1280 }: { device: Device; short?: boolean; foldBelow1280?: boolean }) {
+  const reported = d.batterySource === 'last_reported'
   return (
-    <span className={`inline-flex items-center gap-1 whitespace-nowrap tabular-nums ${useBatteryTone(d)}`}>
+    <span title={foldBelow1280 && reported ? `电量${batteryLabel(d)}` : undefined} className={`inline-flex items-center gap-1 whitespace-nowrap tabular-nums ${useBatteryTone(d)}`}>
       <svg width="19" height="10" viewBox="0 0 19 10" aria-hidden>
         <rect x="0.6" y="0.6" width="15.8" height="8.8" rx="2" fill="none" stroke="currentColor" strokeWidth="1.2" />
         <rect x="2.2" y="2.2" width={(12.6 * d.battery) / 100} height="5.6" rx="0.8" fill="currentColor" />
         <path d="M18 3.4v3.2" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
       </svg>
       <span className="sr-only">电量</span>
-      {d.batterySource === 'last_reported' && (short ? <span className="sr-only">最后上报</span> : '最后上报 ')}
+      {reported && <span className={short ? 'sr-only' : foldBelow1280 ? 'max-[1279px]:sr-only' : ''}>最后上报</span>}
       {d.battery}%
     </span>
   )
