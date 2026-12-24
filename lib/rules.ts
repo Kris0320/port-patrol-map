@@ -55,6 +55,26 @@ export function emphasised(s: AppState): EntityRef[] {
   return [...ids.map((id) => ({ kind: 'device' as const, id })), { kind: 'zone', id: 'zoneA' }]
 }
 
+/** Short result for the map label. `task` marks the device the current task would use. */
+export function mapTag(s: AppState, d: Device): { text: string; tone: 'ok' | 'warn' | 'muted' } | null {
+  if (!s.analysis) return null
+  const { minBattery } = s.analysis
+  const v = checkDevice(d, minBattery)
+  const why = v.code === 'offline' ? '离线' : `${d.battery === minBattery ? '未超过' : '低于'} ${minBattery}%`
+  if (s.draft?.deviceId === d.id)
+    return v.eligible ? { text: '本次任务 · 符合条件', tone: 'ok' } : { text: `本次任务 · 不能执行：${why}`, tone: 'warn' }
+  if (v.eligible) return { text: '符合条件', tone: 'ok' }
+  return v.code === 'offline' ? null : { text: why, tone: 'muted' } // "offline" is already on the label
+}
+
+/** Detail card note: which device the task uses, and why this one can or cannot be used. */
+export function taskNote(s: AppState, d: Device): string | null {
+  if (!s.analysis || !s.draft) return null
+  const v = checkDevice(d, s.analysis.minBattery)
+  if (s.draft.deviceId === d.id) return v.eligible ? '本次任务使用这台设备。' : `本次任务选了这台设备，但不能执行：${v.reason}。`
+  return `本次任务使用设备${s.draft.deviceId}。${v.eligible ? '这台也符合条件，可在任务卡里换。' : `这台不符合条件：${v.reason}。`}`
+}
+
 export const sameRef = (a: EntityRef | null, b: EntityRef | null) => !!a && !!b && a.kind === b.kind && a.id === b.id
 
 export const refName = (r: EntityRef) => (r.kind === 'zone' ? 'A区' : `设备${r.id}`)

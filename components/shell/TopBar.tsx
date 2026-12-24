@@ -1,6 +1,6 @@
 'use client'
 
-import { StatusDot, batteryTone } from '@/components/ui'
+import { Battery, StatusDot } from '@/components/ui'
 import { useStore } from '@/lib/store'
 
 export function TopBar() {
@@ -17,7 +17,8 @@ export function TopBar() {
           >
             <StatusDot device={d} />
             {d.name}
-            <span className={`tabular-nums ${batteryTone(d)}`}>{d.connection === 'online' ? `${d.battery}%` : '离线'}</span>
+            {d.connection === 'offline' && <span className="text-off">离线</span>}
+            <Battery device={d} />
           </button>
         ))}
       </nav>

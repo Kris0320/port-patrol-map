@@ -1,8 +1,8 @@
 'use client'
 
-import { ICONS, Icon, StatusDot, batteryTone } from '@/components/ui'
+import { Battery, ICONS, Icon, StatusDot } from '@/components/ui'
 import { distToPolygon } from '@/lib/geo'
-import { batteryLabel, deviceTaskLabel, sameRef } from '@/lib/rules'
+import { deviceTaskLabel, sameRef, taskNote } from '@/lib/rules'
 import { useStore } from '@/lib/store'
 import type { EntityRef } from '@/types/schema'
 
@@ -17,6 +17,7 @@ export function DetailCard({ target, onAdd }: { target: EntityRef; onAdd: () => 
   const { state, dispatch } = useStore()
   const added = state.context.some((c) => sameRef(c, target))
   const device = target.kind === 'device' ? state.devices.find((d) => d.id === target.id)! : null
+  const note = device && taskNote(state, device)
   const xs = state.zone.polygon.map((p) => p.x)
   const ys = state.zone.polygon.map((p) => p.y)
 
@@ -34,7 +35,7 @@ export function DetailCard({ target, onAdd }: { target: EntityRef; onAdd: () => 
             <Row label="连接">
               <span className="inline-flex items-center gap-1.5"><StatusDot device={device} />{device.connection === 'online' ? '在线' : '离线'}</span>
             </Row>
-            <Row label="电量"><span className={batteryTone(device)}>{batteryLabel(device)}</span></Row>
+            <Row label="电量"><Battery device={device} /></Row>
             <Row label="当前任务">{deviceTaskLabel(state, device)}</Row>
             <Row label={device.connection === 'online' ? '距 A区' : '最后位置距 A区'}>约 {Math.round(distToPolygon(device.position, state.zone.polygon))} m</Row>
           </>
@@ -46,6 +47,7 @@ export function DetailCard({ target, onAdd }: { target: EntityRef; onAdd: () => 
           </>
         )}
       </dl>
+      {note && <p className="mt-2.5 border-t border-line pt-2.5 text-[13px] leading-relaxed">{note}</p>}
       <button
         disabled={added}
         onClick={() => { dispatch({ type: 'addContext', target }); onAdd() }}

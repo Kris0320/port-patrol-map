@@ -1,9 +1,9 @@
 'use client'
 
 import { useEffect } from 'react'
-import { ICONS, Icon, StatusDot, batteryTone } from '@/components/ui'
+import { Battery, ICONS, Icon, StatusDot } from '@/components/ui'
 import { distToPolygon } from '@/lib/geo'
-import { MODE_LABEL, currentRoute, emphasised, formatStart, sameRef } from '@/lib/rules'
+import { MODE_LABEL, currentRoute, emphasised, formatStart, mapTag, sameRef } from '@/lib/rules'
 import { useStore } from '@/lib/store'
 import type { Device, EntityRef, Point } from '@/types/schema'
 import { BaseMap } from './BaseMap'
@@ -23,7 +23,9 @@ export function MapView({ insets, onAddContext }: { insets: Insets; onAddContext
   useEffect(() => {
     if (!focus) return
     const t = focus.target
-    if (t.kind === 'device') {
+    if (t.kind === 'device' && state.draft) {
+      home() // Keep the task device and its label in view while checking another device.
+    } else if (t.kind === 'device') {
       const p = devices.find((d) => d.id === t.id)!.position
       flyTo({ ...p, k: 1.05 })
     } else {
@@ -35,10 +37,11 @@ export function MapView({ insets, onAddContext }: { insets: Insets; onAddContext
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focus])
 
-  // Bring the whole route into view when it first appears.
+  // Show the overview when a route appears or the task switches device in the card.
   const route = currentRoute(state)
   const hasRoute = !!route
-  useEffect(() => { if (hasRoute) home() }, [hasRoute, home])
+  const taskDevice = state.draft?.startTime ? state.draft.deviceId : null
+  useEffect(() => { if (hasRoute || taskDevice) home() }, [hasRoute, taskDevice, home])
 
   const emph = emphasised(state)
   const dimmed = (r: EntityRef) => emph.length > 0 && !emph.some((e) => sameRef(e, r)) && !sameRef(selected, r)
@@ -111,6 +114,7 @@ export function MapView({ insets, onAddContext }: { insets: Insets; onAddContext
               <DeviceMarker
                 key={d.id}
                 device={d}
+                tag={mapTag(state, d)}
                 at={project(d.position)}
                 dimmed={dimmed(r)}
                 active={sameRef(selected, r)}
@@ -154,14 +158,16 @@ export function MapView({ insets, onAddContext }: { insets: Insets; onAddContext
   )
 }
 
-function DeviceMarker(p: { device: Device; at: Point; dimmed: boolean; active: boolean; pulse: number | null; onClick: () => void }) {
+const TAG = { ok: 'bg-[#123B2A] text-[#8FEBBD]', warn: 'bg-[#4A3612] text-[#FFDDA3]', muted: 'bg-[#0E1820] text-ink' }
+
+function DeviceMarker(p: { device: Device; tag: ReturnType<typeof mapTag>; at: Point; dimmed: boolean; active: boolean; pulse: number | null; onClick: () => void }) {
   const { device: d } = p
   const ring = d.connection === 'offline' ? 'border-off border-dashed text-off' : d.battery <= 40 ? 'border-warn text-warn' : 'border-ok text-ok'
   return (
     <button
       onClick={p.onClick}
       style={{ transform: `translate(${p.at.x}px, ${p.at.y}px) translate(-50%, -19px)` }}
-      className={`absolute left-0 top-0 flex flex-col items-center gap-1.5 transition-opacity duration-300 ${p.dimmed ? 'opacity-55' : ''}`}
+      className={`absolute left-0 top-0 flex flex-col items-center gap-1.5 transition-opacity duration-300 ${p.dimmed ? 'opacity-70' : ''}`}
     >
       <span className="relative">
         {p.pulse !== null && <span key={p.pulse} className="ping-once absolute inset-0 rounded-full border-2 border-ink" />}
@@ -172,8 +178,9 @@ function DeviceMarker(p: { device: Device; at: Point; dimmed: boolean; active: b
       <span className="flex items-center gap-1.5 whitespace-nowrap rounded-md bg-[#0E1820] px-2 py-1 text-xs">
         <StatusDot device={d} />
         <span>{d.connection === 'online' ? '在线' : '离线'}</span>
-        <span className={`tabular-nums ${batteryTone(d)}`}>{d.batterySource === 'live' ? `${d.battery}%` : `最后上报 ${d.battery}%`}</span>
+        <Battery device={d} />
       </span>
+      {p.tag && <span className={`-mt-1 whitespace-nowrap rounded-md px-2 py-1 text-xs font-medium ${TAG[p.tag.tone]}`}>{p.tag.text}</span>}
     </button>
   )
 }

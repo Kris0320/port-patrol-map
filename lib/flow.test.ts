@@ -3,7 +3,7 @@ import test from 'node:test'
 import { SAMPLE_REQUEST } from '@/data/seed'
 import type { AppState, EntityRef } from '@/types/schema'
 import { parseTime, respond } from './mock-ai'
-import { currentRoute, preflight } from './rules'
+import { currentRoute, mapTag, preflight } from './rules'
 import { initialState, reducer } from './store'
 
 const NOW = new Date(2026, 11, 24, 15, 0).getTime()
@@ -69,4 +69,16 @@ test('time parsing', () => {
   assert.equal(at('下午4点半'), '24 2026 16:30')
   assert.equal(at('改到 09:00'), '25 2026 09:00')
   assert.equal(at('设备B'), undefined)
+})
+
+test('the map says which device the task uses, and viewing another one does not change it', () => {
+  let s = say(say(initialState, SAMPLE_REQUEST), '现在')
+  const tag = (id: string) => mapTag(s, s.devices.find((d) => d.id === id)!)?.text
+  assert.equal(tag('A'), '本次任务 · 符合条件')
+  s = reducer(s, { type: 'focus', target: { kind: 'device', id: 'B' } })
+  assert.equal(s.draft!.deviceId, 'A')
+  assert.equal(tag('B'), '低于 50%')
+  s = reducer(s, { type: 'patchDraft', patch: { deviceId: 'B' } })
+  assert.equal(tag('B'), '本次任务 · 不能执行：低于 50%')
+  assert.equal(tag('A'), '符合条件')
 })
