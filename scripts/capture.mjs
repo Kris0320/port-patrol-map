@@ -1,6 +1,6 @@
 // Capture every task state at a fixed size, so versions can be compared.
 // Drives the installed Chrome over its debugging protocol; needs Node 22, no packages.
-// Usage: node scripts/capture.mjs <output-dir> [url]
+// Usage: [SIZE=1440x900] node scripts/capture.mjs <output-dir> [url]
 import { spawn } from 'node:child_process'
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -10,8 +10,10 @@ const [out, url = 'http://localhost:3020'] = process.argv.slice(2)
 if (!out) throw new Error('Usage: node scripts/capture.mjs <output-dir> [url]')
 await mkdir(out, { recursive: true })
 
+const [width, height] = (process.env.SIZE ?? '1440x900').split('x').map(Number)
+
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
-const profile = await mkdtemp(join(tmpdir(), 'eis-capture-'))
+const profile = await mkdtemp(join(tmpdir(), 'port-capture-'))
 const chrome = spawn(
   process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
   ['--headless=new', '--remote-debugging-port=0', '--no-first-run', `--user-data-dir=${profile}`, 'about:blank'],
@@ -62,7 +64,7 @@ const shot = async (name) => {
 try {
   await cdp('Runtime.enable')
   await cdp('Page.enable')
-  await cdp('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 2, mobile: false })
+  await cdp('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile: false })
   await cdp('Page.navigate', { url })
   while (!(await run(`!!document.querySelector('[aria-label="港区示意地图"]')`))) await wait(200)
   await wait(800)

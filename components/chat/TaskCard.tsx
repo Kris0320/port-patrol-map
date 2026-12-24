@@ -59,7 +59,7 @@ export function TaskCard({ taskId }: { taskId: string }) {
         </div>
       )}
 
-      <dl className="grid grid-cols-[1.1fr_1fr_1.25fr_0.6fr] gap-2 border-b border-line px-3.5 py-3">
+      <dl className="grid grid-cols-[1.1fr_1fr_1.25fr_0.6fr] gap-2 px-3.5 pt-3">
         {[
           ['设备电量', <span key="b" className={batteryTone(device)}>{device.battery}%</span>],
           ['航线长度', route ? formatMeters(route.lengthM) : '—'],
@@ -72,6 +72,7 @@ export function TaskCard({ taskId }: { taskId: string }) {
           </div>
         ))}
       </dl>
+      <p className="border-b border-line px-3.5 pb-2.5 pt-1.5 text-xs text-muted">航线长度和预计用时不含返程</p>
 
       {confirmed ? (
         <div className="space-y-1 px-3.5 py-3 text-[13px] leading-[1.9]">

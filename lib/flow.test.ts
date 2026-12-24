@@ -82,3 +82,13 @@ test('the map says which device the task uses, and viewing another one does not 
   assert.equal(tag('B'), '本次任务 · 不能执行：低于 50%')
   assert.equal(tag('A'), '符合条件')
 })
+
+test('the confirmation repeats the edited task, not the earlier chat', () => {
+  let s = say(say(initialState, SAMPLE_REQUEST), '10分钟后')
+  s = reducer(s, { type: 'patchDraft', patch: { startTime: { type: 'at', ts: NOW + 60 * 60_000 }, mode: 'perimeter' } })
+  s = reducer(s, { type: 'confirm', now: NOW })
+  const last = s.messages[s.messages.length - 1]
+  assert.ok(last.role === 'ai')
+  const text = last.reply.segments.filter((x) => typeof x === 'string').join('')
+  assert.match(text, /今天 16:00 开始，沿边环绕巡检.*不含返程/)
+})

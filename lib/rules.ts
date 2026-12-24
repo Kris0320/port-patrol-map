@@ -1,4 +1,4 @@
-import type { AppState, Device, EntityRef, PreflightIssue, Route, StartTime, Verdict } from '@/types/schema'
+import type { AppState, Device, EntityRef, PreflightIssue, Route, Segment, StartTime, TaskDraft, Verdict } from '@/types/schema'
 import { generateRoute } from './route'
 
 /** One rule for both the AI's screening and the task card's check, so they cannot disagree. */
@@ -88,6 +88,17 @@ export function formatStart(t: StartTime | null, now: number): string {
   if (!t) return '待定'
   if (t.type === 'now') return '立即开始'
   return `${new Date(t.ts).getDate() === new Date(now).getDate() ? '今天' : '明天'} ${clock(t.ts)}`
+}
+
+/** The final task in words. Built from the draft itself, so it cannot repeat an outdated choice. */
+export function confirmation(t: TaskDraft, route: Route, now: number): Segment[] {
+  return [
+    '任务已确认：',
+    { kind: 'device', id: t.deviceId },
+    ' 巡检 ',
+    { kind: 'zone', id: t.zoneId },
+    `，${t.startTime?.type === 'now' ? '立即开始' : `${formatStart(t.startTime, now)} 开始`}，${MODE_LABEL[t.mode]}巡检。航线 ${formatMeters(route.lengthM)}，预计 ${formatDuration(route.etaSec)}，不含返程。`,
+  ]
 }
 
 /** A clock time that already passed today means tomorrow; the label says so explicitly. */

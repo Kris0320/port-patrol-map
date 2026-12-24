@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from 'next'
 import './globals.css'
 
 export const metadata: Metadata = {
-  title: 'EIS · 港区态势',
+  title: '港区设备态势',
   description: 'AI 对话与态势地图协同的巡检流程演示，数据均为模拟。',
 }
 export const viewport: Viewport = { width: 'device-width', initialScale: 1 }

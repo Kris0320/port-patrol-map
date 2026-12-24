@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useReducer,
 import type { AIReply, AppState, EntityRef, TaskDraft } from '@/types/schema'
 import { DEVICES, ZONE } from '@/data/seed'
 import { respond } from './mock-ai'
-import { currentRoute, preflight, sameRef } from './rules'
+import { confirmation, currentRoute, preflight, sameRef } from './rules'
 
 export const initialState: AppState = {
   devices: DEVICES,
@@ -33,6 +33,12 @@ export type Action =
   | { type: 'reset' }
 
 const idle: AppState['execution'] = { phase: 'idle', progress: 0, route: null }
+
+const say = (s: AppState, reply: AIReply): AppState => ({
+  ...s,
+  messages: [...s.messages, { id: s.seq, role: 'ai', reply, taskId: s.draft?.id ?? null }],
+  seq: s.seq + 1,
+})
 
 export function reducer(s: AppState, a: Action): AppState {
   switch (a.type) {
@@ -76,17 +82,13 @@ export function reducer(s: AppState, a: Action): AppState {
       const route = currentRoute(s)
       // The button is disabled too, but the rule lives here.
       if (s.execution.phase !== 'idle' || !route || preflight(s, a.now).length) return s
-      return { ...s, selected: null, execution: { phase: 'scheduled', progress: 0, route } }
+      return say(
+        { ...s, selected: null, execution: { phase: 'scheduled', progress: 0, route } },
+        { segments: confirmation(s.draft!, route, a.now) },
+      )
     }
     case 'cancelTask':
-      return {
-        ...s,
-        draft: null,
-        analysis: null,
-        execution: idle,
-        messages: [...s.messages, { id: s.seq, role: 'ai', reply: { segments: ['任务已取消。'] }, taskId: null }],
-        seq: s.seq + 1,
-      }
+      return say({ ...s, draft: null, analysis: null, execution: idle }, { segments: ['任务已取消。'] })
     case 'reset':
       return { ...initialState, seq: s.seq }
   }

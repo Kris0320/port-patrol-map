@@ -16,6 +16,27 @@ const SHADES = ['#24333F', '#283946', '#202E39']
 const ROAD = '#212E3A'
 const TEXT = { fill: '#74879A', fontSize: 15, letterSpacing: 2, textAnchor: 'middle' as const }
 
+/** Faint filler for the surroundings, so tall or wide windows never show an empty edge. */
+const Surroundings = () => (
+  <>
+    <defs>
+      <pattern id="yards" width="372" height="312" patternUnits="userSpaceOnUse" x="-6" y="-182">
+        <rect width="372" height="312" fill="#18232D" />
+        <rect width="372" height="30" fill={ROAD} />
+        <rect x="336" width="30" height="312" fill={ROAD} />
+        {yard(14, 62, 3, 2).map((b) => (
+          <rect key={`${b.x}-${b.y}`} x={b.x} y={b.y} width={BLOCK.w} height={BLOCK.h} rx="1.5" fill={SHADES[b.shade]} />
+        ))}
+      </pattern>
+    </defs>
+    <g fill="url(#yards)" opacity="0.6">
+      <rect x="-4000" y="-4000" width="9600" height="4130" />
+      <rect x="-4000" y="168" width="4070" height="368" />
+      <rect x="1556" y="168" width="4044" height="368" />
+    </g>
+  </>
+)
+
 const Ship = ({ x, y, h }: { x: number; y: number; h: number }) => (
   <g>
     <path d={`M${x} ${y} h46 v${h - 34} l-23 34 l-23 -34 z`} fill="#1C2A36" stroke="#3A4D5D" />
@@ -34,6 +55,7 @@ export const BaseMap = memo(function BaseMap() {
         <path key={y} d={`M-4000 ${y} H5600`} stroke="#10273D" strokeWidth="2" />
       ))}
       <path d="M-4000 -4000 H5600 V660 H1190 V880 H1070 V660 H350 V880 H230 V660 H-4000 Z" fill="#18232D" stroke="#46607A" strokeWidth="3" />
+      <Surroundings />
       <g fill={ROAD}>
         <rect x="-4000" y="130" width="9600" height="38" />
         <rect x="-4000" y="536" width="9600" height="34" />
