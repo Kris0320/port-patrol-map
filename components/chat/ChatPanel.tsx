@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { ScenarioSwitch } from '@/components/shell/ScenarioSwitch'
+import { nextLevel } from '@/lib/sheet'
 import type { Sheet } from '@/components/shell/useSheet'
 import { STYLE } from '@/components/styles'
 import { ICONS, Icon } from '@/components/ui'
@@ -86,39 +87,32 @@ export function ChatPanel({ inputRef, onCollapse, sheet }: { inputRef: RefObject
   }
   const empty = state.messages.length === 0
   const peek = sheet.level === 'peek'
-  const full = sheet.level === 'full'
   // Out of reach while the sheet is down, also for the keyboard and screen readers.
-  const shut = peek && !sheet.dragging ? 'max-md:invisible' : ''
+  const down = peek && !sheet.dragging
+  const shut = !down ? '' : sheet.style ? 'max-md:invisible' : 'max-md:hidden'
+  const tasked = state.execution.phase !== 'idle'
 
   return (
     <section
       aria-label="巡检助手"
       style={sheet.style}
-      className={`surface absolute bottom-4 right-4 top-20 z-10 flex w-[392px] flex-col rounded-2xl max-md:inset-x-0 max-md:bottom-0 max-md:top-auto max-md:h-1/2 max-md:w-full max-md:overflow-hidden max-md:rounded-b-none max-md:border-x-0 max-md:border-b-0 max-md:pb-[env(safe-area-inset-bottom)] ${sheet.dragging ? '' : 'max-md:transition-[height] max-md:duration-200'}`}
+      className={`surface absolute bottom-4 right-4 top-20 z-10 flex w-[392px] flex-col rounded-2xl max-md:inset-x-0 max-md:bottom-0 max-md:top-auto max-md:h-auto max-md:w-full max-md:overflow-hidden max-md:rounded-b-none max-md:border-x-0 max-md:border-b-0 max-md:pb-[env(safe-area-inset-bottom)] ${sheet.dragging ? '' : 'max-md:transition-[height] max-md:duration-200'}`}
     >
       <div ref={sheet.headRef} className="max-md:shrink-0 max-md:cursor-grab max-md:touch-none max-md:select-none">
-      <button
-        aria-label={peek ? '展开对话' : '收起对话'}
-        onClick={() => sheet.manual(peek ? 'half' : 'peek')}
-        className="flex h-4 w-full items-end justify-center md:hidden"
-      >
-        <span className="h-1 w-9 rounded-full bg-edge" />
-      </button>
-      <header className="flex items-center gap-1 border-b border-line px-4 py-2.5 max-md:py-0 max-md:pr-1.5">
-        <h2 className="flex-1 text-[15px] font-semibold">巡检助手</h2>
+      <header className="relative flex items-center gap-1 border-b border-line px-4 py-2.5 max-md:h-[45px] max-md:py-0 max-md:pr-1.5">
+        {/* Phones: the whole row is one button, with the handle drawn at its top. */}
+        <button aria-label={{ peek: '打开对话', half: '展开对话', full: '收起对话' }[sheet.level]} onClick={() => sheet.manual(nextLevel[sheet.level])} className="absolute inset-0 md:hidden">
+          <span className="absolute left-1/2 top-2 h-[5px] w-12 -translate-x-1/2 rounded-full bg-faint" />
+        </button>
+        <h2 className="flex-1 text-[15px] font-semibold max-md:pointer-events-none max-md:relative max-md:pt-1">巡检助手</h2>
         {!empty && (
-          <button onClick={() => dispatch({ type: 'reset' })} className={`flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs text-muted hover:bg-raised hover:text-ink ${TOUCH}`}>
+          <button onClick={() => dispatch({ type: 'reset' })} className={`flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs text-muted hover:bg-raised hover:text-ink max-md:relative ${TOUCH}`}>
             <Icon d={ICONS.reset} size={13} />重新开始
           </button>
         )}
         <button aria-label="收起对话" title="收起对话" onClick={onCollapse} className="rounded-lg p-2 text-muted hover:bg-raised hover:text-ink max-md:hidden">
           <Icon d={ICONS.panel} />
         </button>
-        {([['降低对话', ICONS.down, peek, full ? 'half' : 'peek'], ['升高对话', ICONS.up, full, peek ? 'half' : 'full']] as const).map(([label, icon, off, to]) => (
-          <button key={label} aria-label={label} disabled={off} onClick={() => sheet.manual(to)} className="flex h-11 w-11 items-center justify-center rounded-lg text-muted disabled:opacity-30 md:hidden">
-            <Icon d={icon} size={18} />
-          </button>
-        ))}
       </header>
 
       <MissionPanel compact={!peek} />
@@ -147,7 +141,16 @@ export function ChatPanel({ inputRef, onCollapse, sheet }: { inputRef: RefObject
         </div>
       </div>
 
-      <form className={`border-t border-line p-3 max-md:p-2 ${shut}`} onSubmit={(e) => { e.preventDefault(); submit(text) }}>
+      {/* Lowered: the input stays, with the prompts in one row. A running task shows its progress instead. */}
+      <div ref={sheet.footRef} className={`max-md:shrink-0 ${down && tasked ? 'max-md:hidden' : ''}`}>
+      {empty && peek && !state.selected && (
+        <div aria-label="提示" className="flex gap-2 overflow-x-auto px-2 pt-2 [scrollbar-width:none] md:hidden">
+          {PROMPTS.map((p) => (
+            <button key={p} onClick={() => send(p)} className={`h-11 max-w-[78%] shrink-0 truncate rounded-lg px-3.5 text-sm ${STYLE.secondary}`}>{p}</button>
+          ))}
+        </div>
+      )}
+      <form className={`border-t border-line p-3 max-md:p-2 ${peek ? 'max-md:border-t-0' : ''}`} onSubmit={(e) => { e.preventDefault(); submit(text) }}>
         {/* Only the text field lights up the frame, so there is never a second blue outline. */}
         <div className="rounded-xl border border-edge bg-field p-1.5 pl-3 has-[textarea:focus]:border-zone has-[textarea:focus]:shadow-[0_0_0_1px_theme(colors.zone)]">
           {state.context.length > 0 && (
@@ -190,6 +193,7 @@ export function ChatPanel({ inputRef, onCollapse, sheet }: { inputRef: RefObject
           </div>
         </div>
       </form>
+      </div>
     </section>
   )
 }

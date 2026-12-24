@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { mayMove, settle, sheetHeights, type Level } from '@/lib/sheet'
+import { aboveKeyboard, mayMove, settle, sheetHeights, type Level } from '@/lib/sheet'
 import { useStore } from '@/lib/store'
 
 const QUERY = '(max-width: 767.98px)'
@@ -8,16 +8,21 @@ const watch = (cb: () => void) => {
   m.addEventListener('change', cb)
   return () => m.removeEventListener('change', cb)
 }
+/** Closes the on-screen keyboard. */
+const dropFocus = () => { if (document.activeElement instanceof HTMLTextAreaElement) document.activeElement.blur() }
+
 export const useNarrow = () => useSyncExternalStore(watch, () => matchMedia(QUERY).matches, () => false)
 
 /** Height of the chat sheet on phones: set by dragging, by its buttons, or by what happens in the task. */
 export function useSheet(narrow: boolean) {
   const { state } = useStore()
-  const [level, setLevel] = useState<Level>('half')
+  const [level, setLevel] = useState<Level>('peek')
   const [drag, setDrag] = useState<number | null>(null)
-  const [screen, setScreen] = useState({ h: 0, visible: 0, keyboard: 0 })
-  const [head, setHead] = useState({ h: 0, safe: 0 })
+  const [screen, setScreen] = useState({ h: 0, visible: 0, keyboard: { open: false, bottom: 0 } })
+  /** Height of the parts that never scroll, plus the safe area below them. */
+  const [low, setLow] = useState(0)
   const headRef = useRef<HTMLDivElement>(null)
+  const footRef = useRef<HTMLDivElement>(null)
   const byUser = useRef(-Infinity)
 
   const auto = useCallback((to: Level, urgent = false) => {
@@ -25,6 +30,7 @@ export function useSheet(narrow: boolean) {
   }, [])
   const manual = useCallback((to: Level) => {
     byUser.current = Date.now()
+    if (to !== 'full') dropFocus()
     setLevel(to)
   }, [])
 
@@ -35,8 +41,7 @@ export function useSheet(narrow: boolean) {
     const read = () => {
       const h = document.documentElement.clientHeight
       const visible = vv ? vv.height : h
-      const hidden = vv && vv.scale < 1.05 ? h - vv.height - vv.offsetTop : 0
-      setScreen({ h, visible, keyboard: hidden > 80 ? hidden : 0 })
+      setScreen({ h, visible, keyboard: vv && vv.scale < 1.05 ? aboveKeyboard(h, vv.height, vv.offsetTop) : { open: false, bottom: 0 } })
     }
     read()
     const targets = [window, vv].filter((t): t is NonNullable<typeof t> => !!t)
@@ -51,14 +56,26 @@ export function useSheet(narrow: boolean) {
   useLayoutEffect(() => {
     if (!narrow) return
     const el = headRef.current!
-    const read = () => setHead({ h: el.offsetHeight, safe: parseFloat(getComputedStyle(el.parentElement!).paddingBottom) || 0 })
+    const foot = footRef.current!
+    const read = () => setLow(el.offsetHeight + foot.offsetHeight + (parseFloat(getComputedStyle(el.parentElement!).paddingBottom) || 0))
     const ro = new ResizeObserver(read)
     ro.observe(el)
+    ro.observe(foot)
     read()
     return () => ro.disconnect()
   }, [narrow])
 
   const { phase } = state.execution
+  // Sending is a new request, so the answer may move the sheet even right after a drag.
+  useEffect(() => {
+    if (!narrow || !state.pending) return
+    byUser.current = -Infinity
+    dropFocus()
+    setLevel('half')
+  }, [narrow, state.pending])
+  // The task card has to be read as a whole before confirming.
+  const toCheck = !!state.draft?.startTime && phase === 'idle' && !state.pending
+  useEffect(() => { if (toCheck) auto('full') }, [toCheck, auto])
   const tapped = state.focus?.tap ? state.focus.nonce : null
   useEffect(() => { if (tapped !== null) auto('peek') }, [tapped, auto])
   const confirmed = phase !== 'idle'
@@ -66,7 +83,7 @@ export function useSheet(narrow: boolean) {
   // The decision is urgent, and both buttons have to be in view.
   useEffect(() => { if (phase === 'link_lost') auto('half', true) }, [phase, auto])
 
-  const heights = sheetHeights(screen.h, head.h + head.safe)
+  const heights = sheetHeights(screen.h, low)
   const at = useRef({ heights, level })
   at.current = { heights, level }
 
@@ -127,11 +144,12 @@ export function useSheet(narrow: boolean) {
     level,
     dragging: drag !== null,
     headRef,
+    footRef,
     auto,
     manual,
-    /** Undefined until measured; the stylesheet then gives half the screen. */
-    style: narrow && screen.h && head.h
-      ? { height: screen.keyboard ? Math.min(wanted, screen.visible - 8) : wanted, bottom: screen.keyboard }
+    /** Undefined until measured; the stylesheet then shows the lowered sheet. */
+    style: narrow && screen.h && low
+      ? { height: screen.keyboard.open ? Math.min(wanted, screen.visible - 8) : wanted, bottom: screen.keyboard.bottom }
       : undefined,
     /** Part of the map the sheet covers. The full sheet hides the map anyway, so the map stays as it was for half. */
     covers: level === 'peek' ? heights.peek : heights.half,

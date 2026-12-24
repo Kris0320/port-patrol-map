@@ -36,7 +36,7 @@ export function RouteLayer({ route, execution, project, small }: { route: Route;
         // Label sits left of the marker: the device's own labels are below it at launch.
         <g transform={`translate(${takeoff.x} ${takeoff.y})`}>
           <circle r="5.5" fill={COLORS.label} stroke={COLORS.muted} strokeWidth="2" />
-          <text x={small ? 0 : -26} dy={small ? -26 : 4} textAnchor={small ? 'middle' : 'end'} fontSize="12" fill={COLORS.muted} stroke={COLORS.label} strokeWidth="3" paintOrder="stroke">起飞点</text>
+          <text x={small ? 0 : -26} dy={small ? (progress > 0 ? 24 : -26) : 4} textAnchor={small ? 'middle' : 'end'} fontSize="12" fill={COLORS.muted} stroke={COLORS.label} strokeWidth="3" paintOrder="stroke">起飞点</text>
         </g>
       )}
       {route.waypoints.map((w, i) => {

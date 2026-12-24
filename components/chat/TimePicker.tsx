@@ -28,7 +28,7 @@ export function TimePicker({ value, onPick }: { value: StartTime | null; onPick:
       <button className={`${base} ${off}`} onClick={() => onPick(startIn(10, Date.now()), '10 分钟后开始')}>
         10 分钟后
       </button>
-      <span className="flex items-center gap-1.5">
+      <span className="flex items-center gap-1.5 max-md:relative">
         <input
           type="time"
           aria-label="指定开始时间"
@@ -38,6 +38,7 @@ export function TimePicker({ value, onPick }: { value: StartTime | null; onPick:
           onKeyDown={(e) => e.key === 'Enter' && commit()}
           className={`${base} w-[96px] tabular-nums max-md:w-[118px] max-md:text-base ${value?.type === 'at' && !draft ? on : off}`}
         />
+        {!input && <span aria-hidden className="ios-only pointer-events-none absolute inset-y-0 left-0 w-[118px] items-center justify-center text-[13px] text-soft md:!hidden">指定时间</span>}
         {draft && draft !== shown && (
           <button className={`${base} ${STYLE.primary}`} onMouseDown={(e) => e.preventDefault()} onClick={commit}>
             确定
