@@ -17,7 +17,7 @@ export function TopBar({ onNotes }: { onNotes: () => void }) {
         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-ink text-panel"><Icon d={ICONS.map} size={23} stroke={2} /></span>
         {/* Same row heights as the devices on the right, so both lines sit level with theirs. No status color here: each device has its own. */}
         <div className="flex flex-col gap-1 whitespace-nowrap">
-          <h1 className="text-base font-bold leading-5 min-[1200px]:text-lg min-[1200px]:leading-5">港区设备态势</h1>
+          <h1 className="text-base font-bold leading-5">港区设备态势</h1>
           <p className="text-xs leading-5 tabular-nums text-muted">{fleetSummary(state.devices)}</p>
         </div>
       </div>
