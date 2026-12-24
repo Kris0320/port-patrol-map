@@ -20,20 +20,23 @@ const toPath = (pts: Point[]) => pts.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixe
 
 export function MapView({ insets, onAddContext }: { insets: Insets; onAddContext: () => void }) {
   const { state, dispatch, now } = useStore()
-  const { ref, cam, size, center, project, flyTo, flyToBox, home, zoomAt } = useCamera(insets)
+  const { ref, cam, size, center, project, flyTo, flyToBox, shows, home, zoomAt } = useCamera(insets)
   const { devices, zone, selected, focus } = state
 
   useEffect(() => {
     if (!focus) return
     const t = focus.target
-    if (t.kind === 'device' && state.draft) {
-      home() // Keep the task device and its label in view while checking another device.
-    } else if (t.kind === 'device') {
+    // Already fully visible: highlight it, but leave the map where it is.
+    if (t.kind === 'device') {
       const p = devices.find((d) => d.id === t.id)!.position
-      flyTo({ ...p, k: 1.05 })
+      const { offsetWidth: w, offsetHeight: h } = ref.current!.querySelector<HTMLElement>(`[data-device="${t.id}"]`)!
+      if (shows({ x0: p.x, x1: p.x, y0: p.y, y1: p.y }, { left: w / 2, right: w / 2, top: 26, bottom: h - 19 })) return
+      if (state.draft) home() // Keep the task device in view while checking another one.
+      else flyTo({ ...p, k: 1.05 })
     } else {
       const xs = zone.polygon.map((p) => p.x)
       const ys = zone.polygon.map((p) => p.y)
+      if (shows({ x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) }, { left: 0, right: 0, top: 34, bottom: 0 })) return
       flyToBox({ x0: Math.min(...xs) - 160, x1: Math.max(...xs) + 160, y0: Math.min(...ys) - 140, y1: Math.max(...ys) + 140 })
     }
     // Runs once per focus command, not when devices move.
@@ -45,6 +48,10 @@ export function MapView({ insets, onAddContext }: { insets: Insets; onAddContext
   const hasRoute = !!route
   const taskDevice = state.draft?.startTime ? state.draft.deviceId : null
   useEffect(() => { if (hasRoute || taskDevice) home() }, [hasRoute, taskDevice, home])
+
+  // A new screening result compares all devices, so all of them must be in view.
+  const { analysis } = state
+  useEffect(() => { if (analysis) home() }, [analysis, home])
 
   const emph = emphasised(state)
   const dimmed = (r: EntityRef) => emph.length > 0 && !emph.some((e) => sameRef(e, r)) && !sameRef(selected, r)
@@ -80,7 +87,7 @@ export function MapView({ insets, onAddContext }: { insets: Insets; onAddContext
             <path
               data-hit
               d={`${toPath(zonePts)} Z`}
-              onClick={() => dispatch({ type: 'select', target: ZONE_REF })}
+              onClick={() => dispatch({ type: 'focus', target: ZONE_REF })}
               className="cursor-pointer transition-[fill-opacity]"
               fill={COLORS.zone}
               fillOpacity={zoneOn ? 0.2 : 0.09}
@@ -95,7 +102,7 @@ export function MapView({ insets, onAddContext }: { insets: Insets; onAddContext
           </svg>
 
           <button
-            onClick={() => dispatch({ type: 'select', target: ZONE_REF })}
+            onClick={() => dispatch({ type: 'focus', target: ZONE_REF })}
             style={{ transform: `translate(${zonePts[0].x}px, ${zonePts[0].y - 34}px)` }}
             className="absolute left-0 top-0 whitespace-nowrap rounded-md bg-label px-2.5 py-1 text-[13px] font-semibold text-zone"
           >
@@ -128,7 +135,7 @@ export function MapView({ insets, onAddContext }: { insets: Insets; onAddContext
                 dimmed={dimmed(r)}
                 active={sameRef(selected, r)}
                 pulse={focus && sameRef(focus.target, r) ? focus.nonce : null}
-                onClick={() => dispatch({ type: 'select', target: r })}
+                onClick={() => dispatch({ type: 'focus', target: r })}
               />
             )
           })}
@@ -187,6 +194,7 @@ function DeviceMarker(p: { device: Device; connection: ReturnType<typeof connect
   const ring = (p.dimmed ? RING_DIM : RING)[p.connection]
   return (
     <button
+      data-device={d.id}
       onClick={p.onClick}
       style={{ transform: `translate(${p.at.x}px, ${p.at.y}px) translate(-50%, -19px)` }}
       className="absolute left-0 top-0 flex flex-col items-center gap-1.5"

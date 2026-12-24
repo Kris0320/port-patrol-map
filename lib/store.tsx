@@ -36,7 +36,7 @@ export type Action =
   | { type: 'focus'; target: EntityRef }
   | { type: 'addContext'; target: EntityRef }
   | { type: 'removeContext'; target: EntityRef }
-  | { type: 'userSent'; text: string }
+  | { type: 'userSent'; text: string; context?: EntityRef[] }
   | { type: 'aiReplied'; reply: AIReply }
   | { type: 'patchDraft'; patch: Partial<Pick<TaskDraft, 'deviceId' | 'startTime' | 'mode'>> }
   | { type: 'confirm'; now: number }
@@ -111,7 +111,7 @@ export function reducer(s: AppState, a: Action): AppState {
     case 'userSent':
       return {
         ...s,
-        messages: [...s.messages, { id: s.seq, role: 'user', text: a.text, context: s.context }],
+        messages: [...s.messages, { id: s.seq, role: 'user', text: a.text, context: a.context ?? [] }],
         context: [],
         pending: true,
         seq: s.seq + 1,
@@ -197,7 +197,7 @@ export function reducer(s: AppState, a: Action): AppState {
   }
 }
 
-type Store = { state: AppState; dispatch: React.Dispatch<Action>; send: (text: string) => void; now: number }
+type Store = { state: AppState; dispatch: React.Dispatch<Action>; send: (text: string, withContext?: boolean) => void; now: number }
 const Ctx = createContext<Store | null>(null)
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
@@ -241,12 +241,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, [moving])
 
   const timer = useRef<ReturnType<typeof setTimeout>>()
-  const send = useCallback((raw: string) => {
+  /** Only typed messages carry the attached objects. Ready-made ones already say what they are about. */
+  const send = useCallback((raw: string, withContext = false) => {
     const text = raw.trim()
     const s = latest.current
     if (!text || s.pending) return
-    const context = s.context
-    dispatch({ type: 'userSent', text })
+    const context = withContext ? s.context : []
+    dispatch({ type: 'userSent', text, context })
     timer.current = setTimeout(() => {
       if (!latest.current.pending) return // conversation was reset meanwhile
       const t = Date.now()

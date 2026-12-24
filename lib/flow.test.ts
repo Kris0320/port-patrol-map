@@ -1,14 +1,15 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { PROMPTS, SAMPLE_REQUEST } from '@/data/seed'
-import type { AppState, EntityRef } from '@/types/schema'
+import type { AIReply, AppState, EntityRef } from '@/types/schema'
 import { parseTime, respond } from './mock-ai'
 import { batteryLow, connectionOf, currentRoute, deviceBadge, mapTag, preflight } from './rules'
 import { initialState, reducer } from './store'
 
 const NOW = new Date(2026, 11, 24, 15, 0).getTime()
+const names = (r: AIReply) => r.segments.map((x) => (typeof x === 'string' ? x : x.kind === 'device' ? `设备${x.id}` : 'A区')).join('')
 const say = (s: AppState, text: string, context: EntityRef[] = []) =>
-  reducer(reducer(s, { type: 'userSent', text }), { type: 'aiReplied', reply: respond(text, context, s, NOW) })
+  reducer(reducer(s, { type: 'userSent', text, context }), { type: 'aiReplied', reply: respond(text, context, s, NOW) })
 
 test('sample request picks only device A and asks for a time', () => {
   const s = say(initialState, SAMPLE_REQUEST)
@@ -54,10 +55,44 @@ test('the condition comes from the sentence', () => {
   assert.equal(say(initialState, '把电量超过90%的设备安排去巡检A区').draft, null)
 })
 
+test('ready-made prompts drop the attached objects and clear their tags', () => {
+  const s = reducer(initialState, { type: 'addContext', target: { kind: 'device', id: 'C' } })
+  const sent = reducer(s, { type: 'userSent', text: SAMPLE_REQUEST })
+  assert.deepEqual(sent.context, [])
+  const m = sent.messages[0]
+  assert.deepEqual(m.role === 'user' && m.context, [])
+})
+
 test('map context resolves "this device"', () => {
   const s = say(initialState, SAMPLE_REQUEST)
   const r = respond('为什么不能派这台？', [{ kind: 'device', id: 'B' }], s, NOW)
   assert.match(r.segments.join(''), /35%，低于你要求的 50%/)
+})
+
+test('a bare "why" continues with the device discussed last', () => {
+  const screened = say(initialState, SAMPLE_REQUEST)
+  const asked = say(screened, '为什么不能派设备B？')
+  for (const text of ['为什么', '原因呢'])
+    assert.match(names(respond(text, [], asked, NOW)), /^设备B 不能派：.*35%，低于你要求的 50%/)
+  // Still device B after another "why", and after a question the assistant did not understand.
+  assert.match(names(respond('为什么？', [], say(say(asked, '为什么'), '今天天气怎么样'), NOW)), /^设备B/)
+})
+
+test('a bare "why" with no device in the chat uses the task card', () => {
+  const s = { ...say(initialState, SAMPLE_REQUEST), messages: [] }
+  assert.match(names(respond('为什么', [], reducer(s, { type: 'patchDraft', patch: { deviceId: 'C' } }), NOW)), /^设备C 不能派/)
+  assert.equal(respond('为什么', [], initialState, NOW).effects, undefined)
+})
+
+test('an unclear question never offers a new screening while a task is waiting', () => {
+  const s = say(say(initialState, SAMPLE_REQUEST), '立即')
+  for (const text of ['今天天气怎么样', '安排一下']) {
+    const after = say(s, text)
+    const last = after.messages[after.messages.length - 1]
+    assert.equal(last.role === 'ai' && last.reply.suggestion, undefined)
+    assert.deepEqual(after.draft, s.draft)
+  }
+  assert.equal(respond('今天天气怎么样', [], initialState, NOW).suggestion, SAMPLE_REQUEST)
 })
 
 test('time parsing', () => {

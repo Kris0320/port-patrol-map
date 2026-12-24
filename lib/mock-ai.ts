@@ -30,6 +30,16 @@ function mentioned(text: string, context: EntityRef[]): EntityRef[] {
   return refs.filter((r, i) => refs.findIndex((o) => o.kind === r.kind && o.id === r.id) === i)
 }
 
+/** For a bare "why?": the devices in the latest message that names any, else the one chosen in the task card. */
+function lastDiscussed(s: AppState): EntityRef[] {
+  for (const m of [...s.messages].reverse()) {
+    const refs: EntityRef[] = m.role === 'user' ? mentioned(m.text, m.context) : m.reply.segments.filter((x): x is EntityRef => typeof x !== 'string')
+    const devices = refs.filter((r, i) => r.kind === 'device' && refs.findIndex((o) => o.id === r.id) === i)
+    if (devices.length) return devices
+  }
+  return s.draft ? [{ kind: 'device', id: s.draft.deviceId }] : []
+}
+
 function listDevices(refs: EntityRef[]): Segment[] {
   return refs.flatMap((r, i) => (i ? ['、', r] : [r]))
 }
@@ -81,17 +91,18 @@ function route(text: string, context: EntityRef[], s: AppState, now: number): AI
   }
 
   // 2. Why can('t) this device go?
-  if (/为什么|为何|原因/.test(text) && devices.length) {
+  const about = devices.length || refs.length ? devices : lastDiscussed(s)
+  if (/为什么|为何|原因/.test(text) && about.length) {
     const minBattery = s.analysis?.minBattery
-    if (minBattery === undefined) return describe(refs, s, ['还没有筛选条件，所以没有排除任何设备。'])
+    if (minBattery === undefined) return describe(about, s, ['还没有筛选条件，所以没有排除任何设备。'])
     return {
-      segments: devices.flatMap((r, i) => {
+      segments: about.flatMap((r, i) => {
         if (s.draft?.deviceId === r.id && s.execution.phase !== 'idle')
           return [i ? '\n' : '', r, ` 被选中，是因为筛选时在线，且电量超过你要求的 ${minBattery}%。`]
         const v = checkDevice(s.devices.find((d) => d.id === r.id)!, minBattery)
         return [i ? '\n' : '', r, v.eligible ? ` 可以派：${v.reason}。` : ` 不能派：${v.reason}。`]
       }),
-      effects: { focus: devices[0] },
+      effects: { focus: about[0] },
     }
   }
 
@@ -136,6 +147,10 @@ function route(text: string, context: EntityRef[], s: AppState, now: number): AI
       },
     }
   }
+
+  // A new screening would replace the task that is waiting, so none is suggested below.
+  if (s.draft && s.execution.phase === 'idle' && !refs.length)
+    return { segments: ['我没听懂这句话，当前任务没有变化。你可以问设备的状态，或者为什么能派、不能派；也可以改开始时间、巡检方式或执行设备。'] }
 
   // 5. Assigning without a condition: ask instead of inventing one.
   if (/派|安排/.test(text))

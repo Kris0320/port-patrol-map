@@ -19,6 +19,8 @@ export function useCamera(insets: Insets) {
   const [size, setSize] = useState({ w: 0, h: 0 })
   const [cam, setCam] = useState<Camera | null>(null)
   const camRef = useRef<Camera | null>(null)
+  /** Where the camera is, or where it is flying to. */
+  const goal = useRef<Camera | null>(null)
   const raf = useRef(0)
   const touched = useRef(false)
 
@@ -29,8 +31,8 @@ export function useCamera(insets: Insets) {
 
   const free = { w: size.w - insets.left - insets.right, h: size.h - insets.top - insets.bottom }
   const center = { x: insets.left + free.w / 2, y: insets.top + free.h / 2 }
-  const env = useRef({ free, center })
-  env.current = { free, center }
+  const env = useRef({ free, center, insets, size })
+  env.current = { free, center, insets, size }
 
   const fitted = useCallback((b: Box): Camera => {
     const { free } = env.current
@@ -39,6 +41,7 @@ export function useCamera(insets: Insets) {
 
   const flyTo = useCallback((to: Camera) => {
     cancelAnimationFrame(raf.current)
+    goal.current = to
     const from = camRef.current
     if (!from || matchMedia('(prefers-reduced-motion: reduce)').matches) return set(to)
     const t0 = performance.now()
@@ -54,6 +57,19 @@ export function useCamera(insets: Insets) {
   const flyToBox = useCallback((b: Box) => { touched.current = true; flyTo(fitted(b)) }, [flyTo, fitted])
   const home = useCallback(() => { touched.current = false; flyTo(fitted(HOME)) }, [flyTo, fitted])
 
+  /** True if a world box plus its labels (extra pixels around it) lies fully inside the free area. */
+  const shows = useCallback((b: Box, label: Insets) => {
+    const c = goal.current
+    if (!c) return false
+    const { center, insets, size } = env.current
+    const x = (v: number) => (v - c.x) * c.k + center.x
+    const y = (v: number) => (v - c.y) * c.k + center.y
+    return (
+      x(b.x0) - label.left >= insets.left && x(b.x1) + label.right <= size.w - insets.right &&
+      y(b.y0) - label.top >= insets.top && y(b.y1) + label.bottom <= size.h - insets.bottom
+    )
+  }, [])
+
   const zoomAt = useCallback((factor: number, at?: Point) => {
     const c = camRef.current
     if (!c) return
@@ -64,7 +80,8 @@ export function useCamera(insets: Insets) {
     const k = clampK(c.k * factor)
     const wx = (p.x - center.x) / c.k + c.x
     const wy = (p.y - center.y) / c.k + c.y
-    set({ x: wx - (p.x - center.x) / k, y: wy - (p.y - center.y) / k, k })
+    goal.current = { x: wx - (p.x - center.x) / k, y: wy - (p.y - center.y) / k, k }
+    set(goal.current)
   }, [set])
 
   useEffect(() => {
@@ -77,7 +94,7 @@ export function useCamera(insets: Insets) {
   // Keep the overview fitted until the user moves the map themselves.
   useEffect(() => {
     if (!size.w) return
-    if (!camRef.current) set(fitted(HOME))
+    if (!camRef.current) set((goal.current = fitted(HOME)))
     else if (!touched.current) flyTo(fitted(HOME))
   }, [size.w, size.h, insets.right, fitted, flyTo, set])
 
@@ -105,7 +122,8 @@ export function useCamera(insets: Insets) {
       touched.current = true
       last = { x: e.clientX, y: e.clientY }
       const c = camRef.current
-      set({ ...c, x: Math.min(1700, Math.max(-100, c.x - dx / c.k)), y: Math.min(1100, Math.max(-100, c.y - dy / c.k)) })
+      goal.current = { ...c, x: Math.min(1700, Math.max(-100, c.x - dx / c.k)), y: Math.min(1100, Math.max(-100, c.y - dy / c.k)) }
+      set(goal.current)
     }
     const up = () => { last = null }
     const click = (e: MouseEvent) => { if (dragging) { e.stopPropagation(); dragging = false } }
@@ -129,5 +147,5 @@ export function useCamera(insets: Insets) {
     y: (p.y - (cam?.y ?? 0)) * (cam?.k ?? 1) + center.y,
   })
 
-  return { ref, cam, size, center, project, flyTo, flyToBox, home, zoomAt }
+  return { ref, cam, size, center, project, flyTo, flyToBox, shows, home, zoomAt }
 }
