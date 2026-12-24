@@ -15,6 +15,7 @@
 - `v11-logo`：只换了左上角 logo，所以只留[初始态势](v11-logo/01-initial.webp)一张。
 - `v12-execution-record`：执行过程改成“执行记录”，飞过的航段不再显示箭头。只留确认之后的状态，并新增[正常完成](v12-execution-record/30-completed-normally.webp)。
 - `v13-device-count`：标题下加了在线和离线台数，只留[初始态势](v13-device-count/01-initial.webp)和[途中离线](v13-device-count/12-link-lost.webp)两张。
+- `v14-phone`：手机版，宽 390，有[初始态势](v14-phone/01-initial.webp)、[筛选完成](v14-phone/03-screened-waiting-for-time.webp)、[任务待确认](v14-phone/04-preview-zigzag.webp)、[巡检中](v14-phone/11-patrolling.webp)和[途中离线](v14-phone/12-link-lost.webp)。步骤条改为按飞行距离填充，电脑端也一样，见[途中离线（电脑端）](v14-phone/12-link-lost-desktop.webp)。
 
 v1 和 v2 的标题还是旧名称，保留原样。
 
