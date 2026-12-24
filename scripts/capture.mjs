@@ -81,7 +81,7 @@ const shot = async (name) => {
 const parts = {
   async plan() {
     await shot('01-initial')
-    await click('header button', '设备B')
+    await click('header button', 'B设备B')
     await click('button', '加入对话')
     await shot('02-device-detail-and-context')
     await click('button', '移除设备B', 200)

@@ -75,7 +75,7 @@ export function ChatPanel({ inputRef, onCollapse }: { inputRef: RefObject<HTMLTe
   const empty = state.messages.length === 0
 
   return (
-    <section aria-label="巡检助手" className="surface absolute bottom-4 right-4 top-[72px] z-10 flex w-[392px] flex-col rounded-2xl">
+    <section aria-label="巡检助手" className="surface absolute bottom-4 right-4 top-20 z-10 flex w-[392px] flex-col rounded-2xl">
       <header className="flex items-center gap-1 border-b border-line px-4 py-2.5">
         <h2 className="flex-1 text-[15px] font-semibold">巡检助手</h2>
         {!empty && (

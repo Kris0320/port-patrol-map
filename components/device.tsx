@@ -7,12 +7,17 @@ import type { Device } from '@/types/schema'
 const DOT = { online: 'bg-ok', offline: 'border-[1.5px] border-dashed border-off', lost: 'bg-danger' }
 const WORD = { online: '', offline: 'text-off', lost: 'text-danger' }
 
+/** Device circle, on the map and in the top bar. Same meaning as the dot: connection only. */
+export const RING = { online: 'border-ok text-ok', offline: 'border-off border-dashed text-off', lost: 'border-danger border-dashed text-danger' }
+/** Devices outside the task step back through a weaker circle. Their text keeps full contrast. */
+export const RING_DIM = { online: 'border-ok/60 text-ok', offline: 'border-off/70 border-dashed text-off', lost: RING.lost }
+
 /** Dot and word say one thing only: is the device connected. */
-export function Connection({ device }: { device: Device }) {
+export function Connection({ device, dot = true }: { device: Device; dot?: boolean }) {
   const c = connectionOf(useStore().state, device)
   return (
     <span className={`inline-flex items-center gap-1.5 whitespace-nowrap ${WORD[c]}`}>
-      <span className={`h-2 w-2 shrink-0 rounded-full ${DOT[c]}`} />
+      {dot && <span className={`h-2 w-2 shrink-0 rounded-full ${DOT[c]}`} />}
       {c === 'online' ? '在线' : '离线'}
     </span>
   )

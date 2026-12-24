@@ -23,7 +23,7 @@ export function Workspace() {
   return (
     <StoreProvider>
       <main className="relative h-dvh overflow-hidden">
-        <MapView insets={{ top: 72, right: open ? PANEL + 32 : 16, bottom: 56, left: 16 }} onAddContext={focusInput} />
+        <MapView insets={{ top: 80, right: open ? PANEL + 32 : 16, bottom: 56, left: 16 }} onAddContext={focusInput} />
         <TopBar onNotes={() => setNotes(true)} />
         <NotesDrawer open={notes} onClose={() => setNotes(false)} />
         {/* Hidden, not unmounted, so typed text and scroll position survive. */}
@@ -31,7 +31,7 @@ export function Workspace() {
           <ChatPanel inputRef={input} onCollapse={() => setOpen(false)} />
         </div>
         {!open && (
-          <button onClick={focusInput} className="surface absolute right-4 top-[72px] z-10 flex items-center gap-2 rounded-xl px-3.5 py-2.5 text-sm">
+          <button onClick={focusInput} className="surface absolute right-4 top-20 z-10 flex items-center gap-2 rounded-xl px-3.5 py-2.5 text-sm">
             <Icon d={ICONS.chat} />巡检助手
           </button>
         )}

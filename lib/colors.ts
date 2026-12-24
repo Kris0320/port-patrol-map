@@ -25,7 +25,8 @@ export const COLORS = {
   selected: '#1B3654',
   selectedInk: '#CFE4FF',
 
-  bubble: '#414348', // user message
+  bubble: '#303236', // user message, darker than any button
+  segment: '#62656B', // chosen demo option, on a `field` track
   tag: '#37393D', // neutral status tag
 
   // Status: one meaning each

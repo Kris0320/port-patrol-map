@@ -42,7 +42,7 @@ export function NotesDrawer({ open, onClose }: { open: boolean; onClose: () => v
       className="drawer m-0 ml-auto h-dvh max-h-none w-[640px] max-w-[92vw] border-l border-line bg-panel p-0 text-ink backdrop:bg-black/50"
     >
       <div className="flex h-full flex-col">
-        <header className="flex h-14 shrink-0 items-center justify-between border-b border-line px-6">
+        <header className="flex h-16 shrink-0 items-center justify-between border-b border-line px-6">
           <h2 className="text-[15px] font-semibold">设计与迭代说明</h2>
           <button aria-label="关闭说明" onClick={onClose} className="-mr-2 rounded-lg p-2 text-muted hover:bg-raised hover:text-ink">
             <Icon d={ICONS.close} />

@@ -2,7 +2,7 @@
 
 import { useBatteryTone } from '@/components/device'
 import { STYLE } from '@/components/styles'
-import { ICONS, Icon, Segmented } from '@/components/ui'
+import { ICONS, Icon, Segmented, RouteIcon } from '@/components/ui'
 import { MODE_LABEL, batteryLabel, currentRoute, formatDuration, formatMeters, formatStart, preflight } from '@/lib/rules'
 import { useStore } from '@/lib/store'
 import type { Device, PatrolMode } from '@/types/schema'
@@ -81,7 +81,7 @@ export function TaskCard({ taskId }: { taskId: string }) {
             <Segmented<PatrolMode>
               label="巡检方式"
               value={draft.mode}
-              options={[{ value: 'zigzag', label: MODE_LABEL.zigzag, icon: ICONS.zigzag }, { value: 'perimeter', label: MODE_LABEL.perimeter, icon: ICONS.perimeter }]}
+              options={[{ value: 'zigzag', label: MODE_LABEL.zigzag, icon: <RouteIcon mode="zigzag" /> }, { value: 'perimeter', label: MODE_LABEL.perimeter, icon: <RouteIcon mode="perimeter" /> }]}
               onChange={(mode) => dispatch({ type: 'patchDraft', patch: { mode } })}
             />
           </Field>

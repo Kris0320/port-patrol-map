@@ -17,23 +17,36 @@ export const ICONS = {
   chat: 'M2.5 3.5h11v7.5H7l-3 2.5V11H2.5z',
   send: 'M8 13V3.5M3.8 7.5L8 3.3l4.2 4.2',
   reset: 'M3 8a5 5 0 1 0 1.6-3.7M3 2.5v2.8h2.8',
-  locate: 'M8 14s4.5-4.1 4.5-7.6A4.5 4.5 0 0 0 3.5 6.4C3.5 9.9 8 14 8 14zM8 8a1.6 1.6 0 1 0 0-3.2A1.6 1.6 0 0 0 8 8z',
+  // Names that can be found on the map: a drone from above, and a dashed zone border.
+  device: 'M5.1 5.1l5.8 5.8M10.9 5.1l-5.8 5.8M3.6 1.5a2.1 2.1 0 1 0 0 4.2a2.1 2.1 0 1 0 0-4.2M12.4 1.5a2.1 2.1 0 1 0 0 4.2a2.1 2.1 0 1 0 0-4.2M3.6 10.3a2.1 2.1 0 1 0 0 4.2a2.1 2.1 0 1 0 0-4.2M12.4 10.3a2.1 2.1 0 1 0 0 4.2a2.1 2.1 0 1 0 0-4.2',
+  zone: 'M2.5 5V2.5H5M7 2.5h2M11 2.5h2.5V5M13.5 7v2M13.5 11v2.5H11M9 13.5H7M5 13.5H2.5V11M2.5 9V7',
   arrow: 'M3 8h9.5M8.8 4.2L12.6 8l-3.8 3.8',
-  // Patrol routes: back-and-forth lines, and a closed loop with a direction arrow.
-  zigzag: 'M2.5 3.2h11V8h-11v4.8h11',
-  perimeter: 'M5 3.2h6A2.8 2.8 0 0 1 13.8 6v4A2.8 2.8 0 0 1 11 12.8H5A2.8 2.8 0 0 1 2.2 10V6A2.8 2.8 0 0 1 5 3.2zM7 1.2l2.2 2L7 5.2',
   map: 'M1.8 4l4-1.7 4.4 1.7 4-1.7v9.7l-4 1.7L5.8 12l-4 1.7zM5.8 2.3V12M10.2 4v9.7',
   doc: 'M4 1.8h5.2L12.5 5v9.2H4zM9 2v3.2h3.3M6.2 8.2h4M6.2 10.9h4',
   check: 'M3 8.5l3.2 3L13 4.8',
   alert: 'M8 2.2l6.2 11H1.8zM8 6.5v3M8 11.4v.1',
 }
 
+/** A paper plane on its route: back and forth in rows, or along the border of the zone. */
+const ROUTE = {
+  zigzag: { line: 'M12 4.6h6.6a2.5 2.5 0 0 1 0 5H5.4a2.5 2.5 0 0 0 0 5h13.2a2.5 2.5 0 0 1 0 5H4', plane: 'translate(6.4 4.6) rotate(180)' },
+  perimeter: { line: 'M7.5 18.5H3V5.5h13.5L21 10v8.5h-3.5', plane: 'translate(12 18.5)' },
+}
+export function RouteIcon({ mode, size = 20 }: { mode: keyof typeof ROUTE; size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className="shrink-0" aria-hidden>
+      <path d={ROUTE[mode].line} />
+      <path d="M5.2 0L-3.8 -3.6L-1.6 0L-3.8 3.6Z" transform={ROUTE[mode].plane} fill="currentColor" strokeWidth="0.9" />
+    </svg>
+  )
+}
+
 /** `demo` is smaller and gray: a demo control is not a product choice. */
 export function Segmented<T extends string>({ label, value, options, onChange, demo, disabled }: {
-  label: string; value: T; options: { value: T; label: string; icon?: string }[]; onChange: (v: T) => void; demo?: boolean; disabled?: boolean
+  label: string; value: T; options: { value: T; label: string; icon?: React.ReactNode }[]; onChange: (v: T) => void; demo?: boolean; disabled?: boolean
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="flex rounded-lg border border-line p-0.5">
+    <div role="radiogroup" aria-label={label} className={`flex rounded-lg p-0.5 ${demo ? 'bg-field' : 'border border-line'}`}>
       {options.map((o) => (
         <button
           key={o.value}
@@ -41,9 +54,9 @@ export function Segmented<T extends string>({ label, value, options, onChange, d
           aria-checked={o.value === value}
           disabled={disabled}
           onClick={() => onChange(o.value)}
-          className={`flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-md text-[13px] disabled:cursor-not-allowed ${demo ? 'h-[26px] px-2.5' : 'h-8'} ${o.value === value ? (demo ? STYLE.demoSelected : STYLE.selected) : 'border border-transparent text-muted hover:text-ink'}`}
+          className={`flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-md text-[13px] disabled:cursor-not-allowed ${demo ? 'h-[26px] px-2.5' : 'h-8'} ${o.value === value ? (demo ? STYLE.demoSelected : STYLE.selected) : `${demo ? '' : 'border border-transparent'} text-muted hover:text-ink`}`}
         >
-          {o.icon && <Icon d={o.icon} size={15} />}
+          {o.icon}
           {o.label}
         </button>
       ))}

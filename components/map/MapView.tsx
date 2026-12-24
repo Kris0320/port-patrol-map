@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
-import { Battery, Connection } from '@/components/device'
+import { Battery, Connection, RING, RING_DIM } from '@/components/device'
 import { STYLE } from '@/components/styles'
 import { ICONS, Icon } from '@/components/ui'
 import { COLORS } from '@/lib/colors'
@@ -175,11 +175,6 @@ export function MapView({ insets, onAddContext }: { insets: Insets; onAddContext
 }
 
 const TAG = { danger: 'rounded bg-dangerTint text-dangerInk', ok: 'rounded bg-okTint text-okInk', warn: 'rounded bg-warnTint text-warnInk', muted: STYLE.tag }
-
-/** Same meaning as the dot: connection only. */
-const RING = { online: 'border-ok text-ok', offline: 'border-off border-dashed text-off', lost: 'border-danger border-dashed text-danger' }
-/** Devices outside the task step back through a weaker circle. Their text keeps full contrast. */
-const RING_DIM = { online: 'border-ok/60 text-ok', offline: 'border-off/70 border-dashed text-off', lost: RING.lost }
 
 /** Blue = the task uses this device. White = its details are open. Both can apply at once. */
 const outline = (assigned: boolean, active: boolean) =>
