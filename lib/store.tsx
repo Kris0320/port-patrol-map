@@ -227,7 +227,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     let raf = 0
     const step = (t: number) => {
       if (t - last >= 30) {
-        dispatch({ type: 'tick', dt: Math.min(0.1, (t - last) / 1000), now: Date.now() })
+        dispatch({ type: 'tick', dt: Math.min(1, (t - last) / 1000), now: Date.now() })
         last = t
       }
       raf = requestAnimationFrame(step)

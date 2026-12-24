@@ -67,10 +67,13 @@ export function MapView({ insets, onAddContext }: { insets: Insets; onAddContext
     >
       {cam && (
         <>
-          <svg width={size.w} height={size.h} className="absolute inset-0" role="img" aria-label="港区示意地图">
+          {/* Own layer: a moving device must not repaint the whole port. */}
+          <svg width={size.w} height={size.h} className="absolute inset-0 will-change-transform" role="img" aria-label="港区示意地图">
             <g transform={`translate(${center.x} ${center.y}) scale(${cam.k}) translate(${-cam.x} ${-cam.y})`}>
               <BaseMap />
             </g>
+          </svg>
+          <svg width={size.w} height={size.h} className="absolute inset-0" aria-hidden>
             <path
               data-hit
               d={`${toPath(zonePts)} Z`}
