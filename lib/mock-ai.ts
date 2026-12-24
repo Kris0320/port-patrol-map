@@ -1,14 +1,25 @@
 import { AIReplySchema, type AIReply, type AppState, type EntityRef, type PatrolMode, type Segment } from '@/types/schema'
 import { SAMPLE_REQUEST } from '@/data/seed'
-import { NB, PHASE_LABEL, batteryLabel, checkDevice, deviceTaskLabel, formatDuration, formatStart, isActive, progressInfo, zoneDistance } from './rules'
-import { TIME_EXAMPLE, readTime, type TimeReading } from './time'
+import { MODE_LABEL, NB, PHASE_LABEL, batteryLabel, checkDevice, deviceTaskLabel, formatDuration, formatStart, isActive, progressInfo, zoneDistance } from './rules'
+import { QUESTION_WORDS, TIME_EXAMPLE, readTime, type TimeReading } from './time'
 
 const ZONE_REF: EntityRef = { kind: 'zone', id: 'zoneA' }
 
-function parseMode(text: string): PatrolMode | null {
-  if (/环绕|绕一圈|沿边/.test(text)) return 'perimeter'
-  if (/弓字|往返/.test(text)) return 'zigzag'
-  return null
+const PATTERN: Record<PatrolMode, string> = { perimeter: '(?:沿边环绕|环绕|沿边|绕一圈|绕圈)', zigzag: '(?:弓字形|弓字|往返)' }
+const OTHER: Record<PatrolMode, PatrolMode> = { perimeter: 'zigzag', zigzag: 'perimeter' }
+const refusal = (m: PatrolMode) =>
+  new RegExp(`(?:不(?:要|用|想|能|必|需要|是)?|别)(?:再)?(?:用|走|选|飞|按|做|换成|改成|改用|设成)?\\s*${PATTERN[m]}|${PATTERN[m]}(?:就)?(?:不要|不用|不行|算了)`, 'g')
+
+/** The pattern the sentence asks for. Refusing one means the other; `note` says what became of it. */
+function readMode(raw: string, current: PatrolMode | null): { mode: PatrolMode | null; note: string } {
+  const text = raw.replace(QUESTION_WORDS, '')
+  const refused = (['perimeter', 'zigzag'] as const).filter((m) => refusal(m).test(text))
+  const rest = refused.reduce((t, m) => t.replace(refusal(m), ' '), text)
+  const wanted = (['perimeter', 'zigzag'] as const).find((m) => new RegExp(PATTERN[m]).test(rest)) ?? null
+  if (!refused.length || wanted) return { mode: wanted, note: '' }
+  if (refused.length === 2) return { mode: null, note: `目前只有弓字形和沿边环绕两种，巡检方式${current ? '仍是' : '先用'}${MODE_LABEL[current ?? 'zigzag']}。` }
+  const mode = OTHER[refused[0]]
+  return { mode, note: `不用${MODE_LABEL[refused[0]]}，${!current ? '改用' : current === mode ? '仍是' : '已改为'}${MODE_LABEL[mode]}。` }
 }
 
 function mentioned(text: string, context: EntityRef[]): EntityRef[] {
@@ -81,7 +92,7 @@ function route(text: string, context: EntityRef[], s: AppState, now: number): AI
   const notEditable = s.execution.phase === 'scheduled' ? '任务已确认，不能直接修改。请先取消它，再重新安排。' : '任务正在执行，不能修改或取消。等它结束后可以重新安排。'
   const read = readTime(text, now, s.draft?.startTime)
   const time = read && 'start' in read ? read.start : null
-  const mode = parseMode(text)
+  const { mode, note } = readMode(text, s.draft?.mode ?? null)
   const threshold = text.match(/电量[^\d，。]{0,6}(\d{1,3})\s*%/)
 
   // 1. Screening request
@@ -101,9 +112,10 @@ function route(text: string, context: EntityRef[], s: AppState, now: number): AI
       eligible.length === 1
         ? [pickRef, ' 符合条件，可以去巡检 ', ZONE_REF, '。']
         : [...listDevices(eligible.map((d) => ({ kind: 'device', id: d.id }))), ' 都符合条件。一次安排一台，先选电量更高的 ', pickRef, '，可以在任务卡里换。']
+    const screened = readMode(text, null).note
     return {
       analysis,
-      segments: time ? [...intro, '航线已画在地图上，请核对任务后确认。'] : [...intro, askTime(read, null, now)],
+      segments: time ? [...intro, screened, '航线已画在地图上，请核对任务后确认。'] : [...intro, screened, askTime(read, null, now)],
       showTask: !!time,
       effects: { newDraft: { deviceId: pick.id, zoneId: 'zoneA', startTime: time, mode: mode ?? 'zigzag' } },
     }
@@ -151,26 +163,26 @@ function route(text: string, context: EntityRef[], s: AppState, now: number): AI
   }
 
   // Before edits: "现在是什么状态" is a question, not a start time.
-  if (/状态/.test(text) && !mode)
+  if (/状态/.test(text) && !mode && !note)
     return describe(refs.length ? refs : s.devices.map((d) => ({ kind: 'device', id: d.id })), s)
 
   // 4. Edits to the current draft
   const swap = swapTarget(text, context)
-  if (s.draft && (read || mode || swap)) {
+  if (s.draft && (read || mode || note || swap)) {
     if (finished) return { segments: ['上一个任务已经结束。要再次巡检，请重新说明条件。'], suggestion: SAMPLE_REQUEST }
     if (locked) return { segments: [notEditable] }
     if (read && !time) {
       const undo = 'problem' in read && read.problem === 'not_now' && s.draft.startTime?.type === 'now'
       const patch = { ...(undo ? { startTime: null } : {}), ...(mode ? { mode } : {}), ...(swap?.kind === 'device' ? { deviceId: swap.id } : {}) }
-      return { segments: [askTime(read, undo ? null : s, now)], effects: { patchDraft: patch } }
+      return { segments: [note + askTime(read, undo ? null : s, now)], effects: { patchDraft: patch } }
     }
     const willHaveTime = !!(time ?? s.draft.startTime)
     const device = s.devices.find((d) => d.id === (swap?.id ?? s.draft!.deviceId))!
     const v = checkDevice(device, s.analysis!.minBattery)
     const other = s.devices.find((d) => checkDevice(d, s.analysis!.minBattery).eligible)
     const body: Segment[] = v.eligible
-      ? [willHaveTime ? (s.draft.startTime ? '已修改，地图和任务卡已同步，请核对后确认。' : '航线已画在地图上，请核对任务后确认。') : '已更新。还差开始时间，想什么时候开始？']
-      : [{ kind: 'device', id: device.id }, ` ${v.reason}，不能下发。${willHaveTime || !other ? '请在任务卡里换一台设备。' : `可以说：换成${other.name}。`}`]
+      ? [note + (willHaveTime ? (note ? '请核对任务后确认。' : s.draft.startTime ? '已修改，地图和任务卡已同步，请核对后确认。' : '航线已画在地图上，请核对任务后确认。') : `${note ? '' : '已更新。'}还差开始时间，想什么时候开始？`)]
+      : [note, { kind: 'device', id: device.id }, ` ${v.reason}，不能下发。${willHaveTime || !other ? '请在任务卡里换一台设备。' : `可以说：换成${other.name}。`}`]
     return {
       segments: body,
       showTask: willHaveTime,

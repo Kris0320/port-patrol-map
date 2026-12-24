@@ -1,6 +1,9 @@
 import type { StartTime } from '@/types/schema'
 import { startAt, startIn } from './rules'
 
+/** "Can we start now?" is a request, not a refusal. */
+export const QUESTION_WORDS = /能不能|可不可以|要不要|是不是|好不好|行不行|要不(?!要)|不如/g
+
 /** What a sentence says about the start time. `problem` = a time was meant, but the task must not use it. */
 export type TimeReading =
   | { start: StartTime }
@@ -55,8 +58,7 @@ function onDay(offset: number, h: number, m: number, now: number): TimeReading {
 
 /** `current` is the start time being edited: a new hour keeps its day, a new day keeps its hour. */
 export function readTime(raw: string, now: number, current: StartTime | null = null): TimeReading | null {
-  // "Can we start now?" is a request, not a refusal.
-  const said = raw.replace(/：/g, ':').replace(/能不能|可不可以|要不要|是不是|好不好|行不行|要不(?!要)|不如/g, '')
+  const said = raw.replace(/：/g, ':').replace(QUESTION_WORDS, '')
   const refused = NOT_NOW.test(said)
   const text = said.replace(new RegExp(NOT_NOW, 'g'), ' ').replace(NOT_TIME, ' ')
 

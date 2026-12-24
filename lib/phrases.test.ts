@@ -163,3 +163,35 @@ test('before a task is over, switching the demo keeps the task', () => {
   assert.equal(s.scenario, 'offline')
   assert.deepEqual(s.draft, ready.draft)
 })
+
+test('refusing a pattern picks the other one and says so', () => {
+  const around = say(ready, '沿边环绕')
+  assert.equal(around.draft!.mode, 'perimeter')
+  for (const text of ['不要环绕', '不用沿边环绕', '别环绕', '不要用环绕', '不想绕一圈', '环绕不要了']) {
+    assert.equal(say(around, text).draft!.mode, 'zigzag', text)
+    assert.match(answer(around, text), /^不用沿边环绕，已改为弓字形。/, text)
+    // Already the other one: nothing changes, and the reply says that too.
+    assert.equal(say(ready, text).draft!.mode, 'zigzag', text)
+    assert.match(answer(ready, text), /^不用沿边环绕，仍是弓字形。/, text)
+  }
+  for (const text of ['不用弓字形', '不要弓字形', '别走弓字', '不要往返']) {
+    assert.equal(say(ready, text).draft!.mode, 'perimeter', text)
+    assert.match(answer(ready, text), /^不用弓字形，已改为沿边环绕。/, text)
+  }
+})
+
+test('refusing a pattern works together with the rest of the sentence', () => {
+  assert.equal(say(ready, '不要环绕，用弓字形').draft!.mode, 'zigzag')
+  assert.equal(say(ready, '不用弓字形，改成环绕').draft!.mode, 'perimeter')
+  const both = say(asked, '不用弓字形，明天10点')
+  assert.deepEqual([both.draft!.mode, start(both)], ['perimeter', '25日 10:00'])
+  assert.match(answer(asked, '不用弓字形'), /已改为沿边环绕。还差开始时间/)
+  const none = say(ready, '不要环绕也不要弓字形')
+  assert.equal(none.draft!.mode, 'zigzag')
+  assert.match(answer(ready, '不要环绕也不要弓字形'), /只有弓字形和沿边环绕两种/)
+  const first = '用电量超过50%的设备，10分钟后巡检A区，不用弓字形'
+  assert.equal(say(initialState, first).draft!.mode, 'perimeter')
+  assert.match(answer(initialState, first), /不用弓字形，改用沿边环绕/)
+  // Still a choice, not a refusal
+  for (const text of ['沿边环绕', '改成环绕', '能不能环绕', '要不环绕吧', '不要现在开始，环绕']) assert.equal(say(ready, text).draft!.mode, 'perimeter', text)
+})
