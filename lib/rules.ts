@@ -21,9 +21,9 @@ export const batteryLow = (d: Device, minBattery?: number) =>
   minBattery !== undefined && d.batterySource === 'live' && d.battery <= minBattery
 
 /** `lost` = went offline while running the task, as opposed to being offline all along. */
-export function connectionOf(s: Pick<AppState, 'draft' | 'execution'>, d: Device): 'online' | 'offline' | 'lost' {
+export function connectionOf(s: Pick<AppState, 'dropped'>, d: Device): 'online' | 'offline' | 'lost' {
   if (d.connection === 'online') return 'online'
-  return s.draft?.deviceId === d.id && s.execution.breakpoint ? 'lost' : 'offline'
+  return s.dropped === d.id ? 'lost' : 'offline'
 }
 
 const belowLabel = (d: Device, min: number) => `${d.battery === min ? '未超过' : '低于'} ${min}%`
@@ -32,7 +32,6 @@ const belowLabel = (d: Device, min: number) => `${d.battery === min ? '未超过
 function taskStatus(e: Execution): string | null {
   if (e.phase === 'inspecting') return `巡检中 ${progressInfo(e)!.percent}%`
   if (e.phase === 'completed') return '巡检完成'
-  if (e.phase === 'ended') return '任务已结束'
   return e.phase === 'link_lost' ? null : PHASE_LABEL[e.phase]
 }
 
@@ -106,12 +105,19 @@ export function zoneDistance(d: Device, s: Pick<AppState, 'zone'>) {
   return insidePolygon(d.position, s.zone.polygon) ? null : Math.round(distToPolygon(d.position, s.zone.polygon))
 }
 
-/** Whether another device could take over. Uses the same check as the first screening. */
+/** Devices that could take over. Uses the same check as the first screening. */
+export const replacements = (s: AppState) =>
+  s.devices.filter((d) => d.id !== s.draft!.deviceId && checkDevice(d, s.analysis!.minBattery).eligible)
+
+/** The original request in words, without a time: the old start time has passed, so the user picks a new one. */
+export const rearrangeRequest = (s: AppState) =>
+  `用在线且电量超过${s.analysis!.minBattery}%的设备，${MODE_LABEL[s.draft!.mode]}巡检A区`
+
 export function replacementNote(s: AppState): string {
   const min = s.analysis!.minBattery
+  const able = replacements(s)
   const others = s.devices.filter((d) => d.id !== s.draft!.deviceId).map((d) => ({ d, v: checkDevice(d, min) }))
-  const able = others.filter((o) => o.v.eligible)
-  if (able.length) return `${able.map((o) => o.d.name).join('、')}符合条件，可以先结束本次任务，再重新安排。`
+  if (able.length) return `${able.map((d) => d.name).join('、')} 符合条件，可以先结束本次任务，再重新安排。`
   return `${others.map(({ d, v }) => `${d.name} ${v.code === 'offline' ? '离线' : `电量 ${d.battery}%，低于你要求的 ${min}%`}`).join('，')}，都不能接替。`
 }
 

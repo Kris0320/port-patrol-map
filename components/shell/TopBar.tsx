@@ -8,9 +8,9 @@ import { useStore } from '@/lib/store'
 
 export function TopBar({ onNotes }: { onNotes: () => void }) {
   const { state, dispatch } = useStore()
-  const { scenario, execution } = state
+  const { scenario, dropped } = state
   return (
-    <header className="absolute inset-x-0 top-0 z-20 flex h-14 items-center gap-3 border-b border-line bg-panel px-4">
+    <header className="absolute inset-x-0 top-0 z-20 flex h-14 items-center gap-2.5 border-b border-line bg-panel px-4">
       <div className="flex items-center gap-2.5">
         <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-tag text-zone"><Icon d={ICONS.map} size={17} /></span>
         <h1 className="whitespace-nowrap text-base font-bold">港区设备态势</h1>
@@ -34,13 +34,13 @@ export function TopBar({ onNotes }: { onNotes: () => void }) {
           )
         })}
       </nav>
-      <div className="flex items-center gap-2 whitespace-nowrap">
+      <div className="flex items-center gap-2 whitespace-nowrap" title={dropped ? '每次演示只离线一次，点“重新开始”后可以再选' : undefined}>
         <span className="text-xs text-muted">演示场景</span>
         <Segmented
           quiet
           label="演示场景"
           value={scenario}
-          disabled={!!execution.breakpoint}
+          disabled={!!dropped}
           options={[{ value: 'normal', label: '正常执行' }, { value: 'offline', label: '途中离线' }]}
           onChange={(value) => dispatch({ type: 'setScenario', scenario: value })}
         />

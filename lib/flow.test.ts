@@ -184,3 +184,34 @@ test('top bar and map agree once the task runs', () => {
   assert.equal(deviceBadge(done, d), '巡检完成')
   assert.equal(mapTag(done, d)!.text, '巡检完成')
 })
+
+test('after device A drops, the task can be reassigned to B and finishes', () => {
+  let s = say({ ...initialState, scenario: 'offline' }, PROMPTS[2])
+  s = execute(reducer(reducer(s, { type: 'confirm', now: NOW }), { type: 'start' }))
+  assert.equal(s.execution.phase, 'link_lost')
+  s = reducer(s, { type: 'endTask', now: NOW })
+  const last = s.messages[s.messages.length - 1]
+  const option = last.role === 'ai' ? last.reply.suggestion : undefined
+  assert.equal(option, '用在线且电量超过30%的设备，沿边环绕巡检A区')
+
+  s = say(s, option!)
+  assert.deepEqual(s.analysis!.verdicts.map((v) => v.eligible), [false, true, false])
+  assert.equal(s.draft!.deviceId, 'B')
+  assert.equal(s.draft!.mode, 'perimeter')
+  assert.equal(s.draft!.startTime, null)
+  assert.equal(connectionOf(s, s.devices[0]), 'lost')
+
+  s = execute(say(s, '现在'))
+  assert.equal(s.execution.phase, 'completed')
+  assert.equal(mapTag(s, s.devices[1])!.text, '巡检完成')
+
+  const again = reducer(s, { type: 'reset' })
+  assert.equal(again.scenario, 'offline')
+  assert.equal(execute(say(say(again, SAMPLE_REQUEST), '现在')).execution.phase, 'link_lost')
+})
+
+test('no reassign option when no other device qualifies', () => {
+  const lost = execute(say(say({ ...initialState, scenario: 'offline' }, SAMPLE_REQUEST), '现在'))
+  const last = reducer(lost, { type: 'endTask', now: NOW }).messages.at(-1)!
+  assert.equal(last.role === 'ai' && last.reply.suggestion, undefined)
+})

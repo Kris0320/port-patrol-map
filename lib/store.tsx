@@ -1,12 +1,12 @@
 'use client'
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState } from 'react'
-import type { AIReply, AppState, Device, EntityRef, Execution, TaskDraft } from '@/types/schema'
+import type { AIReply, AppState, Device, EntityRef, Execution, Segment, TaskDraft } from '@/types/schema'
 import { DEVICES, ZONE } from '@/data/seed'
 import { pointAlong } from './geo'
 import { respond } from './mock-ai'
 import { SPEED } from './route'
-import { clock, confirmation, currentRoute, formatDuration, preflight, progressInfo, replacementNote, sameRef } from './rules'
+import { clock, confirmation, currentRoute, formatDuration, preflight, progressInfo, rearrangeRequest, replacementNote, replacements, sameRef } from './rules'
 
 const idle: Execution = { phase: 'idle', progress: 0, route: null, startBattery: 0, breakpoint: null }
 
@@ -24,6 +24,7 @@ export const initialState: AppState = {
   draft: null,
   execution: idle,
   scenario: 'normal',
+  dropped: null,
   messages: [],
   pending: false,
   focus: null,
@@ -62,7 +63,7 @@ const updateTaskDevice = (s: AppState, patch: Partial<Device>): AppState => ({
 const setPhase = (s: AppState, patch: Partial<Execution>): AppState => ({ ...s, execution: { ...s.execution, ...patch } })
 
 function tick(s: AppState, dt: number, now: number): AppState {
-  const { phase, route, progress, startBattery, breakpoint } = s.execution
+  const { phase, route, progress, startBattery } = s.execution
   if ((phase !== 'transit' && phase !== 'inspecting') || !route) return s
   const p = Math.min(1, progress + (dt * SPEED * DEMO_SPEED) / route.lengthM)
   const flown = p * route.lengthM
@@ -78,14 +79,14 @@ function tick(s: AppState, dt: number, now: number): AppState {
       ? say(setPhase(next, { phase: 'inspecting' }), { segments: [ref, ' 已到达 ', { kind: 'zone', id: 'zoneA' }, '，开始巡检。'] })
       : next
 
-  // The link drops once per task; after reconnecting the patrol continues.
-  if (s.scenario === 'offline' && !breakpoint && p >= OFFLINE_AT && p < 1) {
+  // The link drops once per demo, so a resumed or reassigned patrol can finish.
+  if (s.scenario === 'offline' && !s.dropped && p >= OFFLINE_AT && p < 1) {
     const info = progressInfo(next.execution)!
     const lost = updateTaskDevice(setPhase(next, { phase: 'link_lost', breakpoint: { between: info.between, at: now } }), {
       connection: 'offline',
       batterySource: 'last_reported',
     })
-    return say({ ...lost, selected: null }, {
+    return say({ ...lost, selected: null, dropped: device.id }, {
       segments: [ref, ` 在 ${clock(now)} 离线，巡检中断。\n最后位置：${info.between}，航线已飞 ${info.percent}%。\n离线期间无法向它下发指令。${replacementNote(lost)}`],
       recovery: true,
     })
@@ -175,12 +176,15 @@ export function reducer(s: AppState, a: Action): AppState {
     case 'endTask': {
       if (s.execution.phase !== 'link_lost') return s
       const info = progressInfo(s.execution)!
+      const next = replacements(s)
       return say(setPhase(s, { phase: 'ended' }), {
         segments: [
           `任务已在 ${clock(a.now)} 结束。断点记录：${info.between}，航线已飞 ${info.percent}%，离线时间 ${clock(s.execution.breakpoint!.at)}。\n`,
           { kind: 'device', id: s.draft!.deviceId },
           ' 仍然离线，请安排人员到最后已知位置查看。',
+          ...(next.length ? ['\n', ...next.flatMap((d, i): Segment[] => [i ? '、' : '', { kind: 'device', id: d.id }]), ' 仍符合原来的条件，可以重新巡检整个 A区。'] : []),
         ],
+        suggestion: next.length ? rearrangeRequest(s) : undefined,
       })
     }
     case 'setScenario':

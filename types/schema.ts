@@ -131,6 +131,8 @@ export type AppState = {
   execution: Execution
   /** Demo switch: whether device drops offline halfway through the patrol. */
   scenario: 'normal' | 'offline'
+  /** Device that dropped offline in this demo. Set once; only a restart clears it, so the next task can finish. */
+  dropped: Device['id'] | null
   messages: ChatMessage[]
   pending: boolean
   /** One-shot camera command. The nonce lets the same target be focused twice. */

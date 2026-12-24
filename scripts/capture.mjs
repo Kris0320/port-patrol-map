@@ -1,6 +1,6 @@
 // Capture every task state at a fixed size, so versions can be compared.
 // Drives the installed Chrome over its debugging protocol; needs Node 22, no packages.
-// PART: plan (01-09), recover (10-15), end (16-17) notes (18) or prompts (19-22). Run them in parallel; each takes under a minute.
+// PART: plan (01-09), recover (10-15), end (16-17) notes (18), prompts (19-22) or reassign (23-26). Run them in parallel; each takes under a minute.
 // Usage: [PART=plan] [SIZE=1440x900] node scripts/capture.mjs <output-dir> [url]
 import { spawn } from 'node:child_process'
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
@@ -68,6 +68,8 @@ const shot = async (name) => {
   })()`)
   let gap = await measure()
   for (let i = 0; i < 20 && gap < 12; i++) { await wait(100); gap = await measure() } // smooth scroll may still be running
+  const spare = await run(`innerWidth - document.querySelector('header').lastElementChild.getBoundingClientRect().right`)
+  if (spare < 15) errors.push(`${name}: top bar overflows (${spare}px left)`)
   if (gap < 12) errors.push(`${name}: chat end is cut off (gap ${gap}px)`)
   const { data } = await cdp('Page.captureScreenshot', { format: 'webp', quality: 82 })
   await writeFile(join(out, `${name}.webp`), Buffer.from(data, 'base64'))
@@ -157,6 +159,25 @@ parts.prompts = async () => {
   await wait(100)
   await click('button', '发送', 1800)
   await shot('22-suggestion-in-reply')
+}
+
+parts.reassign = async () => {
+  await click('[role=radio]', '途中离线', 100)
+  await click('section button', '用电量超过30%', 1500)
+  await click('button', '确认下发', 900)
+  await click('button', '演示：跳到开始时间', 0)
+  await see('button', '结束任务并记录断点')
+  await wait(700)
+  await shot('23-lost-with-replacement')
+  await click('button', '结束任务并记录断点', 900)
+  await shot('24-ended-with-reassign-option')
+  await click('section button', '用在线且电量超过30%', 1800)
+  await click('section button', '立即', 1800)
+  await shot('25-reassigned-to-B')
+  await click('button', '确认下发', 0)
+  await see(PANEL, '航线已飞 100%')
+  await wait(700)
+  await shot('26-completed-by-B')
 }
 
 try {
