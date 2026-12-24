@@ -3,13 +3,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { ICONS, Icon } from '@/components/ui'
 import { HIGHLIGHTS, NOTES, NOTES_INTRO, altOf, isHeading, type NoteBlock, type Pictures } from '@/content/design-notes'
-import { ImageViewer, STRIP } from './ImageViewer'
+import { ImageViewer, type Picture } from './ImageViewer'
 
-const zoomable = (b: Pictures) => b.items.map((i) => ({ ...i, src: `/notes/large/${i.file}`, alt: altOf(b, i.label), strip: b.strip }))
-/** Every picture in the notes, in reading order. */
-const PICTURES = [HIGHLIGHTS, ...NOTES].flatMap((s) => s.blocks.flatMap((b) => (b.kind === 'pictures' ? zoomable(b) : [])))
+const zoomable = (b: Pictures) => b.items.map((i) => ({ ...i, src: `/notes/large/${i.file}`, alt: altOf(b, i.label) }))
+type Zoom = { pictures: Picture[]; index: number }
+const NONE: Picture[] = []
 
-function Block({ block: b, onZoom }: { block: NoteBlock; onZoom: (picture: number) => void }) {
+function Block({ block: b, onZoom }: { block: NoteBlock; onZoom: (zoom: Zoom) => void }) {
   if (b.kind === 'list')
     return <ul className="list-disc space-y-1.5 pl-5 marker:text-faint">{b.items.map((i) => <li key={i}>{i}</li>)}</ul>
   if (b.kind === 'table')
@@ -28,30 +28,44 @@ function Block({ block: b, onZoom }: { block: NoteBlock; onZoom: (picture: numbe
         </tbody>
       </table>
     )
-  if (b.kind === 'pictures')
+  if (b.kind === 'pictures') {
+    const pictures = zoomable(b)
     return (
       <figure>
         {b.caption && <figcaption className="mb-2 font-medium text-ink">{b.caption}</figcaption>}
-        <div className={`grid gap-2 max-md:grid-cols-1 ${b.strip || b.items.length === 1 ? '' : 'grid-cols-2'}`}>
-          {zoomable(b).map(({ label, file, src, alt, strip }) => (
-            <button key={file} onClick={() => onZoom(PICTURES.findIndex((p) => p.src === src))} className="block cursor-zoom-in text-left text-[13px] text-muted hover:text-ink">
+        <div className={`grid gap-2 max-md:grid-cols-1 ${b.stacked ? '' : 'grid-cols-2'}`}>
+          {pictures.map(({ label, file, alt }, index) => (
+            <button key={file} onClick={() => onZoom({ pictures, index })} className="block cursor-zoom-in text-left text-[13px] text-muted hover:text-ink">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={`/notes/${file}`} alt={alt} width={strip ? 1190 : 1100} height={strip ? 124 : 688} loading="lazy" className={`mb-1 w-full rounded-md ${strip ? `outline outline-1 -outline-offset-1 outline-line ${STRIP}` : 'border border-line'}`} />
+              <img src={`/notes/${file}`} alt={alt} width={1100} height={688} loading="lazy" className="mb-1 w-full rounded-md border border-line" />
               {label}（点开看大图）
             </button>
           ))}
         </div>
       </figure>
     )
+  }
   if (!isHeading(b.text)) return <p>{b.text}</p>
   const Heading = /^\d/.test(b.text) ? 'h5' : 'h4'
   return <Heading className="pt-1 font-semibold text-ink">{b.text}</Heading>
 }
 
+/** A title near the bottom opens out of sight: bring it to the top. Otherwise nothing moves. */
+function reveal(d: HTMLDetailsElement) {
+  const box = d.closest('.thin-scroll')
+  if (!d.open || !box) return
+  const view = box.getBoundingClientRect()
+  const title = d.querySelector('summary')!.getBoundingClientRect()
+  const content = d.getBoundingClientRect().bottom - title.bottom
+  if (view.bottom - title.bottom >= Math.min(content, view.height / 2)) return
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches
+  box.scrollTo({ top: box.scrollTop + title.top - view.top - 12, behavior: still ? 'auto' : 'smooth' })
+}
+
 /** Native dialog: focus stays inside and Esc closes it. */
 export function NotesDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null)
-  const [zoomed, setZoomed] = useState<number | null>(null)
+  const [zoomed, setZoomed] = useState<Zoom | null>(null)
   useEffect(() => {
     if (open) ref.current?.showModal()
     else ref.current?.close()
@@ -83,7 +97,7 @@ export function NotesDrawer({ open, onClose }: { open: boolean; onClose: () => v
             <h3 className="mb-3 text-base font-semibold text-ink">详细说明</h3>
             <div className="border-t border-line">
               {NOTES.map((s) => (
-                <details key={s.title} className="group border-b border-line">
+                <details key={s.title} onToggle={(e) => reveal(e.currentTarget)} className="group border-b border-line">
                   <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 text-ink hover:text-soft [&::-webkit-details-marker]:hidden">
                     <h4 className="font-medium">{s.title}</h4>
                     <span className="text-muted transition-transform group-open:rotate-90"><Icon d={ICONS.next} /></span>
@@ -96,7 +110,7 @@ export function NotesDrawer({ open, onClose }: { open: boolean; onClose: () => v
         </div>
       </div>
     </dialog>
-    <ImageViewer pictures={PICTURES} index={zoomed} onChange={setZoomed} />
+    <ImageViewer pictures={zoomed?.pictures ?? NONE} index={zoomed?.index ?? null} onChange={(index) => setZoomed((z) => (z && index !== null ? { ...z, index } : null))} />
     </>
   )
 }

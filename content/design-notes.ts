@@ -4,8 +4,8 @@ export type NoteBlock =
   | { kind: 'list'; items: string[] }
   | { kind: 'table'; head: string[]; rows: string[][] }
   | Pictures
-/** `about` says what the pictures show when no caption is printed above them. A strip is a wide, low crop such as the top bar. */
-export type Pictures = { kind: 'pictures'; caption?: string; about?: string; strip?: boolean; items: { label: string; file: string }[] }
+/** `about` says what the pictures show when no caption is printed above them. `stacked` puts them one above the other, at full width: on the page only, or in README.md too. */
+export type Pictures = { kind: 'pictures'; caption?: string; about?: string; stacked?: 'page' | 'always'; items: { label: string; file: string }[] }
 export type NoteSection = { title: string; blocks: NoteBlock[] }
 
 export const NOTES_INTRO =
@@ -18,13 +18,13 @@ export const HIGHLIGHTS: NoteSection = {
     { kind: 'p', text: '我负责定方向、判断和验收，代码由 AI 写。下面三处，我没有照 AI 的建议做。' },
     { kind: 'p', text: '① 设备失联后，不提供返航' },
     { kind: 'p', text: 'AI 的第一版方案在失联后提供“返航”和“人工接管”。我用另一个 AI 对话审查方案时发现，失联的设备收不到指令，放这些按钮会让人误以为有用。所以只保留“尝试重连”和“结束任务并记录断点”。' },
-    { kind: 'pictures', items: [{ label: '现在的离线处理，返航在写代码前就去掉了', file: 'offline-now.webp' }] },
+    { kind: 'pictures', about: '设备失联后的处理', stacked: 'page', items: [{ label: 'AI 的方案原文（未采用，写代码前就去掉了）', file: 'return-proposal.webp' }, { label: '现在', file: 'offline-now.webp' }] },
     { kind: 'p', text: '② 顶栏从两行改成一行' },
-    { kind: 'p', text: 'AI 建议调整间距。我认为只要是两行就会挤，问题不在间距。任务状态在地图和对话里已经有了，所以从顶栏拿掉。改完发现 logo 和设备圆圈显得大，又调小了一档。' },
-    { kind: 'pictures', about: '顶栏从两行改成一行', strip: true, items: [{ label: '修改前', file: 'topbar-before.webp' }, { label: '修改后', file: 'topbar-after.webp' }] },
+    { kind: 'p', text: 'AI 建议调整间距。我认为只要是两行就会挤，问题不在间距，决定改成一行。任务状态在地图和对话里已经有了，AI 建议去掉这部分重复内容，我同意。改完我发现 logo 和设备圆圈显得大，又调小了一档。' },
+    { kind: 'pictures', about: '顶栏从两行改成一行', stacked: 'always', items: [{ label: '修改前', file: 'topbar-before.webp' }, { label: '修改后', file: 'topbar-after.webp' }] },
     { kind: 'p', text: '③ 地图按真实材料配色' },
     { kind: 'p', text: '我在手机上发现地图和面板颜色太接近。AI 先给了整体偏棕的方案，我觉得像盖了一层棕色，不像真实场景。最后参考港口卫星图，把地面、道路、集装箱和海面分开配色。' },
-    { kind: 'pictures', about: '地图按真实材料配色', items: [{ label: 'AI 的方案（未采用）', file: 'map-proposal.webp' }, { label: '现在', file: 'map-now.webp' }] },
+    { kind: 'pictures', about: '地图按真实材料配色', stacked: 'page', items: [{ label: 'AI 的方案（未采用）', file: 'map-proposal.webp' }, { label: '现在', file: 'map-now.webp' }] },
   ],
 }
 
@@ -96,7 +96,7 @@ export const NOTES: NoteSection[] = [
       { kind: 'list', items: [
         '没有开始时间就不能下发。在对话里输入“确认”也不会下发，只有任务卡上的按钮可以。',
         '点地图上的设备只是查看，不会换掉执行设备，避免误派。详情卡会避开航线、航点和 A区。',
-        '失联后无法再临时下指令，所以界面不提供返航按钮，只提供重连，或者结束任务并记录断点。还有符合条件的设备时，结束后可以重新安排。真实产品会在起飞前设好失联动作，例如司空 2 的“自动返航”，这一版没有做。',
+        '失联后不提供返航，原因见“先看重点”①。还有符合条件的设备时，结束任务后可以重新安排。真实产品会在起飞前设好失联动作，例如司空 2 的“自动返航”，这一版没有做。',
         '飞行中说“停下”或“返航”，会直接说明演示不支持、指令没有发出、设备会继续飞，避免用户以为设备已经停了。',
       ] },
       { kind: 'p', text: '5. 每种颜色和样式都有固定用途' },
@@ -105,7 +105,7 @@ export const NOTES: NoteSection[] = [
         '可定位的设备和区域名用蓝色文字和下划线，设备前是小无人机图标，A区前是虚线方框；地图上的状态标签比背景更暗、没有边框，和按钮区分开。',
         '绿色用于两处：设备在线，以及任务的进度，包括已经完成的部分。灰色表示离线，红色表示途中失联，电量低于用户条件或任务不能执行时用黄色。筛选结果里的“符合”是按条件做的判断，不是在线状态，也不是任务进度，所以不用绿色，只用对勾和更亮的文字。',
         '执行过程用“执行记录”按步骤列出，和 AI 回复区分开。',
-        '背景和卡片用中性深灰。地图参考真实港口的卫星图，按材料区分颜色：水泥灰地面、深灰道路、低饱和的集装箱、深蓝海面。地图比面板亮，一眼能分开。界面里的蓝色只用于主按钮、已选中、可定位的名称、A区和聚焦外框。AI 头像是图片，自带浅蓝色，不表示状态，也不表示可以点击。颜色集中在 lib/colors.ts 定义，主要文字、输入框边框和选中状态按 WCAG AA 的对比度要求检查过。',
+        '背景和卡片用中性深灰。地图用水泥灰地面、深灰道路、低饱和的集装箱和深蓝海面，原因见“先看重点”③。地图比面板亮，一眼能分开。界面里的蓝色只用于主按钮、已选中、可定位的名称、A区和聚焦外框。AI 头像是图片，自带浅蓝色，不表示状态，也不表示可以点击。颜色集中在 lib/colors.ts 定义，主要文字、输入框边框和选中状态按 WCAG AA 的对比度要求检查过。',
       ] },
     ],
   },
@@ -113,8 +113,8 @@ export const NOTES: NoteSection[] = [
     title: 'AI 工具使用',
     blocks: [
       { kind: 'list', items: [
-        '开工前用 Gemini 了解行业概念和题目要求。',
-        'Claude Code：Sonnet 5.5 写了第一版方案，Opus 5.6 复查方案、写代码并在浏览器里自测。',
+        '开工前用 Gemini 了解行业概念和题目要求，并整理开工方案。',
+        'Claude Code：Sonnet 5.5 写了第一版实现方案，Opus 5.6 复查方案、写代码并在浏览器里自测。',
         '另开一个 Claude 对话专门审查，不参与写代码，用来挑方案和界面的问题。',
         '约束方式：先定数据格式和范围，再写代码；分阶段提交；每个问题记下是谁发现的。',
       ] },
@@ -123,6 +123,7 @@ export const NOTES: NoteSection[] = [
   {
     title: '个人修改与验证',
     blocks: [
+      { kind: 'p', text: '“先看重点”讲的是没有照 AI 建议做的决定，这里是我试用后发现并修改的地方。' },
       { kind: 'p', text: '用时：按提交记录，12月24日 12:32 首次提交，13:37 跑通主要流程和离线处理，17:04 完成第一个可提交版本，之后继续检查和修改。写代码前的了解和规划没有计入。' },
       { kind: 'p', text: '我在浏览器里试用每个版本的主要流程，记下看不懂和容易误点的地方，提出修改后再看结果。最有代表性的是这几处：' },
       { kind: 'list', items: [

@@ -3,9 +3,7 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { ICONS, Icon } from '@/components/ui'
 
-export type Picture = { src: string; alt: string; strip?: boolean }
-/** Phones show only the left of a strip, or its text would be too small to read. */
-export const STRIP = 'max-md:aspect-[778/124] max-md:w-full max-md:object-cover max-md:object-left'
+export type Picture = { src: string; alt: string }
 
 const ROUND = 'absolute z-10 flex h-11 w-11 items-center justify-center rounded-full bg-ink/10 text-ink hover:bg-ink/20'
 /** Beside the picture on wide screens, below it on phones, so an arrow never covers the picture. */
@@ -59,7 +57,7 @@ export function ImageViewer({ pictures, index, onChange }: { pictures: Picture[]
       {p && index !== null && (
         <>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img key={p.src} src={p.src} alt={p.alt} draggable={false} className={`fade max-h-full max-w-full rounded-xl object-contain ${p.strip ? STRIP : ''}`} />
+          <img key={p.src} src={p.src} alt={p.alt} draggable={false} className="fade max-h-full max-w-full rounded-xl object-contain" />
           <button aria-label="关闭大图" onClick={() => onChange(null)} className={`${ROUND} right-4 top-4`}><Icon d={ICONS.close} size={18} /></button>
           {index > 0 && <button aria-label="上一张" onClick={() => step(-1)} className={`${ARROW} left-4`}><Icon d={ICONS.previous} size={20} /></button>}
           {index < pictures.length - 1 && <button aria-label="下一张" onClick={() => step(1)} className={`${ARROW} right-4`}><Icon d={ICONS.next} size={20} /></button>}
