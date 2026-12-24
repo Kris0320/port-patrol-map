@@ -5,7 +5,7 @@ import { ScenarioSwitch } from '@/components/shell/ScenarioSwitch'
 import { nextLevel } from '@/lib/sheet'
 import type { Sheet } from '@/components/shell/useSheet'
 import { STYLE } from '@/components/styles'
-import { ICONS, Icon } from '@/components/ui'
+import { AiAvatar, ICONS, Icon } from '@/components/ui'
 import { PROMPTS } from '@/data/seed'
 import { groupChat, isEvent } from '@/lib/record'
 import { refName } from '@/lib/rules'
@@ -104,7 +104,7 @@ export function ChatPanel({ inputRef, onCollapse, sheet }: { inputRef: RefObject
         <button aria-label={{ peek: '打开对话', half: '展开对话', full: '收起对话' }[sheet.level]} onClick={() => sheet.manual(nextLevel[sheet.level])} className="absolute inset-0 md:hidden">
           <span className="absolute left-1/2 top-2 h-[5px] w-12 -translate-x-1/2 rounded-full bg-faint" />
         </button>
-        <h2 className="flex-1 text-[15px] font-semibold max-md:pointer-events-none max-md:relative max-md:pt-1">巡检助手</h2>
+        <h2 className="flex flex-1 items-center gap-2 text-[15px] font-semibold max-md:pointer-events-none max-md:relative max-md:pt-1"><AiAvatar />巡检助手</h2>
         {!empty && (
           <button onClick={() => dispatch({ type: 'reset' })} className={`flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs text-muted hover:bg-raised hover:text-ink max-md:relative ${TOUCH}`}>
             <Icon d={ICONS.reset} size={13} />重新开始

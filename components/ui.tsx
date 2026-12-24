@@ -15,7 +15,6 @@ export const ICONS = {
   fit: 'M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10',
   // A window with a side panel on the right.
   panel: 'M3.8 2.8h8.4a2 2 0 0 1 2 2v6.4a2 2 0 0 1-2 2H3.8a2 2 0 0 1-2-2V4.8a2 2 0 0 1 2-2zM10.2 2.8v10.4',
-  chat: 'M2.5 3.5h11v7.5H7l-3 2.5V11H2.5z',
   send: 'M8 13V3.5M3.8 7.5L8 3.3l4.2 4.2',
   reset: 'M3 8a5 5 0 1 0 1.6-3.7M3 2.5v2.8h2.8',
   // Names that can be found on the map: a drone from above, and a dashed zone border.
@@ -27,6 +26,9 @@ export const ICONS = {
   check: 'M3 8.5l3.2 3L13 4.8',
   alert: 'M8 2.2l6.2 11H1.8zM8 6.5v3M8 11.4v.1',
 }
+
+/** Marks the AI chat. Decoration only: the title next to it says the name. */
+export const AiAvatar = () => <img src="/avatar-ai-orb.png" alt="" width={24} height={24} draggable={false} className="h-6 w-6 shrink-0" />
 
 /** A paper plane on its route: back and forth in rows, or along the border of the zone. */
 const ROUTE = {

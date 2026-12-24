@@ -3,7 +3,7 @@
 import { useRef, useState } from 'react'
 import { ChatPanel } from '@/components/chat/ChatPanel'
 import { MapView } from '@/components/map/MapView'
-import { ICONS, Icon } from '@/components/ui'
+import { AiAvatar } from '@/components/ui'
 import { StoreProvider } from '@/lib/store'
 import { NotesDrawer } from './NotesDrawer'
 import { TopBar } from './TopBar'
@@ -40,8 +40,8 @@ function Layout() {
         <ChatPanel inputRef={input} onCollapse={() => setOpen(false)} sheet={sheet} />
       </div>
       {!open && !narrow && (
-        <button onClick={focusInput} className="surface absolute right-4 top-20 z-10 flex items-center gap-2 rounded-xl px-3.5 py-2.5 text-sm">
-          <Icon d={ICONS.chat} />巡检助手
+        <button onClick={focusInput} className="surface absolute right-4 top-20 z-10 flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm">
+          <AiAvatar />巡检助手
         </button>
       )}
     </main>
