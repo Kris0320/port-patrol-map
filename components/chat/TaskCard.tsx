@@ -81,7 +81,7 @@ export function TaskCard({ taskId }: { taskId: string }) {
             <Segmented<PatrolMode>
               label="巡检方式"
               value={draft.mode}
-              options={[{ value: 'zigzag', label: MODE_LABEL.zigzag }, { value: 'perimeter', label: MODE_LABEL.perimeter }]}
+              options={[{ value: 'zigzag', label: MODE_LABEL.zigzag, icon: ICONS.zigzag }, { value: 'perimeter', label: MODE_LABEL.perimeter, icon: ICONS.perimeter }]}
               onChange={(mode) => dispatch({ type: 'patchDraft', patch: { mode } })}
             />
           </Field>

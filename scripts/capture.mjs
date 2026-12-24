@@ -69,6 +69,8 @@ const shot = async (name) => {
   let gap = await measure()
   for (let i = 0; i < 20 && gap < 12; i++) { await wait(100); gap = await measure() } // smooth scroll may still be running
   const spare = await run(`innerWidth - document.querySelector('header').lastElementChild.getBoundingClientRect().right`)
+  const crowded = await run(`(() => { const [a, b, c] = [...document.querySelector('header').children].map((e) => e.getBoundingClientRect()); const last = document.querySelector('header nav').lastElementChild.getBoundingClientRect(); return Math.min(b.left - a.right, c.left - last.right) < 24 })()`)
+  if (crowded) errors.push(`${name}: top bar groups are too close`)
   if (spare < 15) errors.push(`${name}: top bar overflows (${spare}px left)`)
   if (gap < 12) errors.push(`${name}: chat end is cut off (gap ${gap}px)`)
   const { data } = await cdp('Page.captureScreenshot', { format: 'webp', quality: 82 })

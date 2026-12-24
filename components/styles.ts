@@ -6,6 +6,8 @@ export const STYLE = {
   secondary: 'border border-edge text-ink hover:border-ink disabled:border-line disabled:text-muted',
   /** The chosen option in any group. */
   selected: 'border border-zone bg-selected text-selectedInk',
+  /** The chosen demo option. Not part of the product, so it stays gray. */
+  demoSelected: 'border border-edge bg-tag text-ink',
   /** Status: tint only, no outline, so it does not look like a button. */
   tag: 'rounded bg-tag text-soft',
   /** Object names that move the map. No fill, so wrapped lines never stick together. */
