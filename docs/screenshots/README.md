@@ -4,43 +4,44 @@
 
 - `v1-8dc45c6`：第一次验收前。验收后才补拍，方法是从 Git 取出该提交重新运行。
 - `v2-88dd0e7`：按第一次验收的 4 条意见修改后。
-- `v3-2234fa0`：完成执行、途中离线、说明抽屉，等待第二次验收。
+- `v3-2234fa0`：完成执行、途中离线、说明抽屉，用于第二次验收。
+- `v4-c515210`：按第二次验收的 4 条意见修改后。
 
 v1 和 v2 的标题还是旧名称，保留原样。
 
 v1 到 v2 变化最大的是 03、06、07、08。每条修改的原因见 [迭代记录](../ITERATION_LOG.md)。
 
-| 任务状态 | v1 | v2 | v3 |
-|---|---|---|---|
-| 01 初始态势 | ![v1 初始态势](v1-8dc45c6/01-initial.webp) | ![v2 初始态势](v2-88dd0e7/01-initial.webp) | ![v3](v3-2234fa0/01-initial.webp) |
-| 02 查看设备 B，并加入对话 | ![v1 查看设备 B，并加入对话](v1-8dc45c6/02-device-detail-and-context.webp) | ![v2 查看设备 B，并加入对话](v2-88dd0e7/02-device-detail-and-context.webp) | ![v3](v3-2234fa0/02-device-detail-and-context.webp) |
-| 03 筛选完成，等待开始时间 | ![v1 筛选完成，等待开始时间](v1-8dc45c6/03-screened-waiting-for-time.webp) | ![v2 筛选完成，等待开始时间](v2-88dd0e7/03-screened-waiting-for-time.webp) | ![v3](v3-2234fa0/03-screened-waiting-for-time.webp) |
-| 04 任务待确认：弓字形 | ![v1 任务待确认：弓字形](v1-8dc45c6/04-preview-zigzag.webp) | ![v2 任务待确认：弓字形](v2-88dd0e7/04-preview-zigzag.webp) | ![v3](v3-2234fa0/04-preview-zigzag.webp) |
-| 05 任务待确认：沿边环绕 | ![v1 任务待确认：沿边环绕](v1-8dc45c6/05-preview-perimeter.webp) | ![v2 任务待确认：沿边环绕](v2-88dd0e7/05-preview-perimeter.webp) | ![v3](v3-2234fa0/05-preview-perimeter.webp) |
-| 06 任务用 A，从旧卡片查看 B | ![v1 任务用 A，从旧卡片查看 B](v1-8dc45c6/06-viewing-B-while-task-uses-A.webp) | ![v2 任务用 A，从旧卡片查看 B](v2-88dd0e7/06-viewing-B-while-task-uses-A.webp) | ![v3](v3-2234fa0/06-viewing-B-while-task-uses-A.webp) |
-| 07 改选 B：电量不符合，被拦截 | ![v1 改选 B：电量不符合，被拦截](v1-8dc45c6/07-blocked-battery.webp) | ![v2 改选 B：电量不符合，被拦截](v2-88dd0e7/07-blocked-battery.webp) | ![v3](v3-2234fa0/07-blocked-battery.webp) |
-| 08 改选 C：离线，被拦截 | ![v1 改选 C：离线，被拦截](v1-8dc45c6/08-blocked-offline.webp) | ![v2 改选 C：离线，被拦截](v2-88dd0e7/08-blocked-offline.webp) | ![v3](v3-2234fa0/08-blocked-offline.webp) |
-| 09 任务已确认 | ![v1 任务已确认](v1-8dc45c6/09-confirmed.webp) | ![v2 任务已确认](v2-88dd0e7/09-confirmed.webp) | ![v3](v3-2234fa0/09-confirmed.webp) |
+| 任务状态 | v1 | v2 | v3 | v4 |
+|---|---|---|---|---|
+| 01 初始态势 | ![v1 初始态势](v1-8dc45c6/01-initial.webp) | ![v2 初始态势](v2-88dd0e7/01-initial.webp) | ![v3](v3-2234fa0/01-initial.webp) | ![v4](v4-c515210/01-initial.webp) |
+| 02 查看设备 B，并加入对话 | ![v1 查看设备 B，并加入对话](v1-8dc45c6/02-device-detail-and-context.webp) | ![v2 查看设备 B，并加入对话](v2-88dd0e7/02-device-detail-and-context.webp) | ![v3](v3-2234fa0/02-device-detail-and-context.webp) | ![v4](v4-c515210/02-device-detail-and-context.webp) |
+| 03 筛选完成，等待开始时间 | ![v1 筛选完成，等待开始时间](v1-8dc45c6/03-screened-waiting-for-time.webp) | ![v2 筛选完成，等待开始时间](v2-88dd0e7/03-screened-waiting-for-time.webp) | ![v3](v3-2234fa0/03-screened-waiting-for-time.webp) | ![v4](v4-c515210/03-screened-waiting-for-time.webp) |
+| 04 任务待确认：弓字形 | ![v1 任务待确认：弓字形](v1-8dc45c6/04-preview-zigzag.webp) | ![v2 任务待确认：弓字形](v2-88dd0e7/04-preview-zigzag.webp) | ![v3](v3-2234fa0/04-preview-zigzag.webp) | ![v4](v4-c515210/04-preview-zigzag.webp) |
+| 05 任务待确认：沿边环绕 | ![v1 任务待确认：沿边环绕](v1-8dc45c6/05-preview-perimeter.webp) | ![v2 任务待确认：沿边环绕](v2-88dd0e7/05-preview-perimeter.webp) | ![v3](v3-2234fa0/05-preview-perimeter.webp) | ![v4](v4-c515210/05-preview-perimeter.webp) |
+| 06 任务用 A，从旧卡片查看 B | ![v1 任务用 A，从旧卡片查看 B](v1-8dc45c6/06-viewing-B-while-task-uses-A.webp) | ![v2 任务用 A，从旧卡片查看 B](v2-88dd0e7/06-viewing-B-while-task-uses-A.webp) | ![v3](v3-2234fa0/06-viewing-B-while-task-uses-A.webp) | ![v4](v4-c515210/06-viewing-B-while-task-uses-A.webp) |
+| 07 改选 B：电量不符合，被拦截 | ![v1 改选 B：电量不符合，被拦截](v1-8dc45c6/07-blocked-battery.webp) | ![v2 改选 B：电量不符合，被拦截](v2-88dd0e7/07-blocked-battery.webp) | ![v3](v3-2234fa0/07-blocked-battery.webp) | ![v4](v4-c515210/07-blocked-battery.webp) |
+| 08 改选 C：离线，被拦截 | ![v1 改选 C：离线，被拦截](v1-8dc45c6/08-blocked-offline.webp) | ![v2 改选 C：离线，被拦截](v2-88dd0e7/08-blocked-offline.webp) | ![v3](v3-2234fa0/08-blocked-offline.webp) | ![v4](v4-c515210/08-blocked-offline.webp) |
+| 09 任务已确认 | ![v1 任务已确认](v1-8dc45c6/09-confirmed.webp) | ![v2 任务已确认](v2-88dd0e7/09-confirmed.webp) | ![v3](v3-2234fa0/09-confirmed.webp) | ![v4](v4-c515210/09-confirmed.webp) |
 
 ## v3 新增状态
 
-| 任务状态 | v3 |
-|---|---|
-| 10 飞往 A区 | ![飞往 A区](v3-2234fa0/10-flying-to-zone.webp) |
-| 11 巡检中 | ![巡检中](v3-2234fa0/11-patrolling.webp) |
-| 12 途中离线 | ![途中离线](v3-2234fa0/12-link-lost.webp) |
-| 13 正在重连 | ![正在重连](v3-2234fa0/13-reconnecting.webp) |
-| 14 从断点继续 | ![从断点继续](v3-2234fa0/14-resumed-from-breakpoint.webp) |
-| 15 巡检完成 | ![巡检完成](v3-2234fa0/15-completed.webp) |
-| 16 等待开始时间 | ![等待开始时间](v3-2234fa0/16-scheduled.webp) |
-| 17 结束任务并记录断点 | ![结束任务并记录断点](v3-2234fa0/17-ended-with-breakpoint.webp) |
-| 18 设计与迭代说明 | ![设计与迭代说明](v3-2234fa0/18-notes.webp) |
+| 任务状态 | v3 | v4 |
+|---|---|---|
+| 10 飞往 A区 | ![飞往 A区](v3-2234fa0/10-flying-to-zone.webp) | ![v4](v4-c515210/10-flying-to-zone.webp) |
+| 11 巡检中 | ![巡检中](v3-2234fa0/11-patrolling.webp) | ![v4](v4-c515210/11-patrolling.webp) |
+| 12 途中离线 | ![途中离线](v3-2234fa0/12-link-lost.webp) | ![v4](v4-c515210/12-link-lost.webp) |
+| 13 正在重连 | ![正在重连](v3-2234fa0/13-reconnecting.webp) | ![v4](v4-c515210/13-reconnecting.webp) |
+| 14 从断点继续 | ![从断点继续](v3-2234fa0/14-resumed-from-breakpoint.webp) | ![v4](v4-c515210/14-resumed-from-breakpoint.webp) |
+| 15 巡检完成 | ![巡检完成](v3-2234fa0/15-completed.webp) | ![v4](v4-c515210/15-completed.webp) |
+| 16 等待开始时间 | ![等待开始时间](v3-2234fa0/16-scheduled.webp) | ![v4](v4-c515210/16-scheduled.webp) |
+| 17 结束任务并记录断点 | ![结束任务并记录断点](v3-2234fa0/17-ended-with-breakpoint.webp) | ![v4](v4-c515210/17-ended-with-breakpoint.webp) |
+| 18 设计与迭代说明 | ![设计与迭代说明](v3-2234fa0/18-notes.webp) | ![v4](v4-c515210/18-notes.webp) |
 
 ## 拍新版本
 
 先运行 `npm run dev`，再执行（需要 Node 22 和本机 Chrome）：
 
 ```bash
-D=docs/screenshots/v4-提交号
+D=docs/screenshots/v5-提交号
 for p in plan recover end notes; do PART=$p node scripts/capture.mjs $D & done; wait
 ```
