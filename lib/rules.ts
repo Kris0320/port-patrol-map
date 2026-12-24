@@ -90,6 +90,9 @@ export const PHASE_LABEL: Record<Execution['phase'], string> = {
 /** Confirmed and not finished: the task cannot be edited or replaced. */
 export const isActive = (e: Execution) => !['idle', 'completed', 'ended'].includes(e.phase)
 
+/** The demo device dropped offline and its task is not over: switching the demo now would leave it half done. */
+export const demoLocked = (s: Pick<AppState, 'dropped' | 'execution'>) => !!s.dropped && isActive(s.execution)
+
 /** Everything the panel, map and chat say about progress comes from here. */
 export function progressInfo(e: Execution) {
   const { route, progress } = e
@@ -194,7 +197,17 @@ export const clock = (ts: number) => `${pad(new Date(ts).getHours())}:${pad(new 
 export function formatStart(t: StartTime | null, now: number): string {
   if (!t) return '待定'
   if (t.type === 'now') return '立即开始'
-  return `${new Date(t.ts).getDate() === new Date(now).getDate() ? '今天' : '明天'} ${clock(t.ts)}`
+  return `${['今天', '明天', '后天'][daysAhead(t.ts, now)] ?? monthDay(t.ts)} ${clock(t.ts)}`
+}
+
+const monthDay = (ts: number) => `${new Date(ts).getMonth() + 1}月${new Date(ts).getDate()}日`
+const midnight = (ts: number) => new Date(ts).setHours(0, 0, 0, 0)
+const daysAhead = (ts: number, now: number) => Math.round((midnight(ts) - midnight(now)) / 86_400_000)
+
+/** Task card: the date as well, so "tomorrow" cannot be misread. */
+export function formatStartDate(t: { ts: number }, now: number): string {
+  const word = ['今天', '明天', '后天'][daysAhead(t.ts, now)]
+  return word ? `${word}（${monthDay(t.ts)}）${clock(t.ts)}` : `${monthDay(t.ts)} ${clock(t.ts)}`
 }
 
 /** The final task in words. Built from the draft itself, so it cannot repeat an outdated choice. */
@@ -207,9 +220,9 @@ export function confirmation(t: TaskDraft, route: Route, now: number): Segment[]
   ]
 }
 
-/** A clock time that already passed today means tomorrow; the label says so explicitly. */
-export function startAt(h: number, m: number, now: number): StartTime {
-  const d = new Date(now)
+/** The next such clock time; the label says which day. `keep`: a start time whose later day should stay. */
+export function startAt(h: number, m: number, now: number, keep: StartTime | null = null): StartTime {
+  const d = new Date(keep?.type === 'at' && daysAhead(keep.ts, now) > 0 ? keep.ts : now)
   d.setHours(h, m, 0, 0)
   if (d.getTime() <= now) d.setDate(d.getDate() + 1)
   return { type: 'at', ts: d.getTime() }

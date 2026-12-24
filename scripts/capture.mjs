@@ -70,6 +70,13 @@ const shot = async (name) => {
   for (let i = 0; i < 20 && gap < 12; i++) { await wait(100); gap = await measure() } // smooth scroll may still be running
   const spare = await run(`innerWidth - document.querySelector('header').lastElementChild.getBoundingClientRect().right`)
   const crowded = await run(`(() => { const [a, b, c] = [...document.querySelector('header').children].map((e) => e.getBoundingClientRect()); const last = document.querySelector('header nav').lastElementChild.getBoundingClientRect(); return Math.min(b.left - a.right, c.left - last.right) < 24 })()`)
+  // Berth names must stay readable: no device marker or label may cover them.
+  const covered = await run(`(() => {
+    const names = [...document.querySelectorAll('svg text')].filter((t) => t.textContent.includes('泊位'))
+    const labels = [...document.querySelectorAll('[data-device] > span')]
+    return names.flatMap((t) => labels.filter((l) => { const a = t.getBoundingClientRect(), b = l.getBoundingClientRect(); return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom }).map((l) => t.textContent + ' / ' + l.textContent)).join(', ')
+  })()`)
+  if (covered) errors.push(`${name}: berth name covered (${covered})`)
   if (crowded) errors.push(`${name}: top bar groups are too close`)
   if (spare < 15) errors.push(`${name}: top bar overflows (${spare}px left)`)
   if (gap < 12 && (await run(`!!document.querySelector('[aria-live=polite]').offsetParent`))) errors.push(`${name}: chat end is cut off (gap ${gap}px)`)

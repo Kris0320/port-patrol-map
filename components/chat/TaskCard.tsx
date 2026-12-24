@@ -3,7 +3,7 @@
 import { useBatteryTone } from '@/components/device'
 import { STYLE } from '@/components/styles'
 import { ICONS, Icon, Segmented, RouteIcon } from '@/components/ui'
-import { MODE_LABEL, batteryLabel, currentRoute, formatDuration, formatMeters, formatStart, preflight } from '@/lib/rules'
+import { MODE_LABEL, batteryLabel, currentRoute, formatDuration, formatMeters, formatStartDate, preflight } from '@/lib/rules'
 import { useStore } from '@/lib/store'
 import type { Device, PatrolMode } from '@/types/schema'
 import { EntityChip } from './EntityChip'
@@ -72,7 +72,7 @@ export function TaskCard({ taskId }: { taskId: string }) {
           <Field label="区域"><p className="pt-1.5 text-[13px]"><EntityChip target={{ kind: 'zone', id: draft.zoneId }} /></p></Field>
           <Field label="开始时间">
             <TimePicker value={draft.startTime} onPick={(startTime) => dispatch({ type: 'patchDraft', patch: { startTime } })} />
-            {draft.startTime?.type === 'at' && <p className="mt-1 text-xs tabular-nums text-muted">{formatStart(draft.startTime, now)}</p>}
+            {draft.startTime?.type === 'at' && <p className="mt-1 text-xs tabular-nums text-muted">{formatStartDate(draft.startTime, now)}</p>}
           </Field>
           <Field label="巡检方式">
             <Segmented<PatrolMode>

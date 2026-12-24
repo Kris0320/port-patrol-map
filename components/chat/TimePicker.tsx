@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { STYLE } from '@/components/styles'
 import { clock, startAt, startIn } from '@/lib/rules'
 import type { StartTime } from '@/types/schema'
@@ -11,12 +11,17 @@ const on = STYLE.selected
 
 export function TimePicker({ value, onPick }: { value: StartTime | null; onPick: (t: StartTime, label: string) => void }) {
   const [draft, setDraft] = useState('')
+  /** A time picked here starts from today again. A day the user named in the chat stays. */
+  const own = useRef<StartTime | null>(null)
   const shown = value?.type === 'at' ? clock(value.ts) : ''
   const input = draft || shown
 
   const commit = () => {
     const [h, m] = draft.split(':').map(Number)
-    if (draft && !Number.isNaN(h + m)) onPick(startAt(h, m, Date.now()), `${draft} 开始`)
+    if (draft && !Number.isNaN(h + m)) {
+      own.current = startAt(h, m, Date.now(), value === own.current ? null : value)
+      onPick(own.current, `${draft} 开始`)
+    }
     setDraft('')
   }
 

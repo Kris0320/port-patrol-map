@@ -2,9 +2,10 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { PROMPTS, SAMPLE_REQUEST } from '@/data/seed'
 import type { AIReply, AppState, EntityRef } from '@/types/schema'
-import { parseTime, respond } from './mock-ai'
+import { respond } from './mock-ai'
 import { batteryLow, connectionOf, currentRoute, deviceBadge, fleetSummary, mapTag, preflight } from './rules'
 import { initialState, reducer } from './store'
+import { readTime } from './time'
 
 const NOW = new Date(2026, 11, 24, 15, 0).getTime()
 const names = (r: AIReply) => r.segments.map((x) => (typeof x === 'string' ? x : x.kind === 'device' ? `设备${x.id}` : 'A区')).join('')
@@ -134,8 +135,9 @@ test('several attached objects keep a fixed order and are answered one by one', 
 
 test('time parsing', () => {
   const at = (t: string) => {
-    const r = parseTime(t, NOW)
-    return r?.type === 'at' ? new Date(r.ts).toString().slice(8, 21) : r?.type
+    const r = readTime(t, NOW)
+    const start = r && 'start' in r ? r.start : undefined
+    return start?.type === 'at' ? new Date(start.ts).toString().slice(8, 21) : start?.type
   }
   assert.equal(at('现在开始'), 'now')
   assert.equal(at('下午4点半'), '24 2026 16:30')

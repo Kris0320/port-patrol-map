@@ -1,20 +1,9 @@
-import { AIReplySchema, type AIReply, type AppState, type EntityRef, type PatrolMode, type Segment, type StartTime } from '@/types/schema'
+import { AIReplySchema, type AIReply, type AppState, type EntityRef, type PatrolMode, type Segment } from '@/types/schema'
 import { SAMPLE_REQUEST } from '@/data/seed'
-import { NB, PHASE_LABEL, batteryLabel, checkDevice, deviceTaskLabel, formatDuration, isActive, progressInfo, startAt, startIn, zoneDistance } from './rules'
+import { NB, PHASE_LABEL, batteryLabel, checkDevice, deviceTaskLabel, formatDuration, formatStart, isActive, progressInfo, zoneDistance } from './rules'
+import { TIME_EXAMPLE, readTime, type TimeReading } from './time'
 
 const ZONE_REF: EntityRef = { kind: 'zone', id: 'zoneA' }
-
-export function parseTime(text: string, now: number): StartTime | null {
-  if (/立即|马上|现在|立刻/.test(text)) return { type: 'now' }
-  const rel = text.match(/(\d{1,3})\s*(分钟|小时)[之以]?后/)
-  if (rel) return startIn(Number(rel[1]) * (rel[2] === '小时' ? 60 : 1), now)
-  const abs = text.match(/(下午|晚上)?\s*(\d{1,2})\s*(?:[:：]\s*(\d{2})|点(?:\s*(半|\d{1,2}))?)/)
-  if (!abs) return null
-  let h = Number(abs[2])
-  const m = abs[3] ? Number(abs[3]) : abs[4] === '半' ? 30 : Number(abs[4] ?? 0)
-  if (abs[1] && h < 12) h += 12
-  return h < 24 && m < 60 ? startAt(h, m, now) : null
-}
 
 function parseMode(text: string): PatrolMode | null {
   if (/环绕|绕一圈|沿边/.test(text)) return 'perimeter'
@@ -25,7 +14,7 @@ function parseMode(text: string): PatrolMode | null {
 function mentioned(text: string, context: EntityRef[]): EntityRef[] {
   const refs: EntityRef[] = [...context]
   for (const id of ['A', 'B', 'C'] as const)
-    if (new RegExp(`设备\\s*${id}`, 'i').test(text)) refs.push({ kind: 'device', id })
+    if (new RegExp(`(?<![a-z0-9])${id}(?![a-z0-9]|\\s*区)`, 'i').test(text)) refs.push({ kind: 'device', id })
   if (/A\s*区/i.test(text)) refs.push(ZONE_REF)
   return refs.filter((r, i) => refs.findIndex((o) => o.kind === r.kind && o.id === r.id) === i)
 }
@@ -47,6 +36,38 @@ function listDevices(refs: EntityRef[]): Segment[] {
   return refs.flatMap((r, i) => (i ? ['、', r] : [r]))
 }
 
+/** "Change to B", also without "设备". "Don't change to B" is left out. */
+const DEVICE = '(?:设备)?\\s*([ABC])(?![A-Za-z0-9]|\\s*区)'
+const SWAP = `(?:换成|换到|换|改成|改用|改派|改|派|安排|用|选)\\s*${DEVICE}`
+const NOT_SWAP = new RegExp(`(?:不(?:要|用|想|能|需要)?|别)(?:再)?\\s*(?:${SWAP}|${DEVICE})`, 'gi')
+function swapTarget(text: string, context: EntityRef[]) {
+  const wanted = text.replace(NOT_SWAP, ' ')
+  const id = wanted.match(new RegExp(SWAP, 'i'))?.[1].toUpperCase()
+  const devices = mentioned(wanted, context).filter((r) => r.kind === 'device')
+  return devices.find((r) => r.id === id) ?? (/换|改|派|安排/.test(wanted) && devices.length === 1 ? devices[0] : null)
+}
+
+/** Will the battery last? The demo does not work that out, so it must say so. */
+const asksRange = (text: string) =>
+  !/多久|进度|飞完了/.test(text) &&
+  (/飞[得不]?完|飞得?回|回得来/.test(text) ||
+    (/返程|回程/.test(text) && /电|够|能|续航/.test(text)) ||
+    (/返航/.test(text) && /电|够|续航/.test(text)) ||
+    /(?:电|续航).*(?:够不够|够用|(?<!不)够吗|撑)/.test(text))
+
+/** Why the start time in the sentence was not used, and the question again. */
+function askTime(read: TimeReading | null, s: AppState | null, now: number): string {
+  const kept = s?.draft?.startTime
+  const still = kept?.type === 'at' ? `开始时间仍是${formatStart(kept, now)}。` : ''
+  const ask = `想什么时候开始？${TIME_EXAMPLE}`
+  if (read && 'problem' in read) {
+    if (read.problem === 'passed') return `${formatStart({ type: 'at', ts: read.ts }, now)} 已经过了。${still}${ask}`
+    if (read.problem === 'not_now') return `好，先不立即开始。${still}${ask}`
+    return `我没听懂开始时间，目前只认得今天、明天和后天的几点，或多久以后。${kept ? '开始时间没有改。' : ''}${TIME_EXAMPLE}`
+  }
+  return '你没有说开始时间，想什么时候开始？'
+}
+
 /** Rule-based stand-in for a model. Pure, so each reply can be tested. */
 export function respond(text: string, context: EntityRef[], s: AppState, now: number): AIReply {
   return AIReplySchema.parse(route(text, context, s, now))
@@ -58,7 +79,8 @@ function route(text: string, context: EntityRef[], s: AppState, now: number): AI
   const locked = isActive(s.execution)
   const finished = s.execution.phase === 'completed' || s.execution.phase === 'ended'
   const notEditable = s.execution.phase === 'scheduled' ? '任务已确认，不能直接修改。请先取消它，再重新安排。' : '任务正在执行，不能修改或取消。等它结束后可以重新安排。'
-  const time = parseTime(text, now)
+  const read = readTime(text, now, s.draft?.startTime)
+  const time = read && 'start' in read ? read.start : null
   const mode = parseMode(text)
   const threshold = text.match(/电量[^\d，。]{0,6}(\d{1,3})\s*%/)
 
@@ -81,11 +103,14 @@ function route(text: string, context: EntityRef[], s: AppState, now: number): AI
         : [...listDevices(eligible.map((d) => ({ kind: 'device', id: d.id }))), ' 都符合条件。一次安排一台，先选电量更高的 ', pickRef, '，可以在任务卡里换。']
     return {
       analysis,
-      segments: time ? [...intro, '航线已画在地图上，请核对任务后确认。'] : [...intro, '你没有说开始时间，想什么时候开始？'],
+      segments: time ? [...intro, '航线已画在地图上，请核对任务后确认。'] : [...intro, askTime(read, null, now)],
       showTask: !!time,
       effects: { newDraft: { deviceId: pick.id, zoneId: 'zoneA', startTime: time, mode: mode ?? 'zigzag' } },
     }
   }
+
+  if (asksRange(text))
+    return { segments: ['这个我现在判断不了。目前只按你提的电量条件筛选设备，没有估算飞完航线和返程要用多少电，够不够要由你判断。'] }
 
   if (s.execution.route && /进度|到哪|多久|还要/.test(text)) {
     const info = progressInfo(s.execution)!
@@ -95,7 +120,9 @@ function route(text: string, context: EntityRef[], s: AppState, now: number): AI
 
   // 2. Why can('t) this device go?
   const about = devices.length || refs.length ? devices : lastDiscussed(s)
-  if (/为什么|为何|原因/.test(text) && about.length) {
+  const canIt = !read && devices.length > 0 && s.analysis &&
+    ((/呢[?？]?\s*$/.test(text) && !/状态|电量|位置|在哪/.test(text)) || /(?:能|可以|(?<!执)行)[^，。]{0,6}吗|能不能|可不可以|行不行/.test(text))
+  if ((/为什么|为何|原因/.test(text) || canIt) && about.length) {
     const minBattery = s.analysis?.minBattery
     if (minBattery === undefined) return describe(about, s, ['还没有筛选条件，所以没有排除任何设备。'])
     return {
@@ -110,7 +137,7 @@ function route(text: string, context: EntityRef[], s: AppState, now: number): AI
   }
 
   // 3. Text never dispatches a task; only the button does.
-  if (/^(确认|执行|下发|开始吧|可以)/.test(text.trim()))
+  if (!read && /^(确认|执行|下发|开始吧|可以)/.test(text.trim()))
     return s.draft && s.execution.phase === 'idle'
       ? s.draft.startTime
         ? { segments: ['为避免误下发，请核对任务卡后点“确认下发”。'], showTask: true }
@@ -128,16 +155,22 @@ function route(text: string, context: EntityRef[], s: AppState, now: number): AI
     return describe(refs.length ? refs : s.devices.map((d) => ({ kind: 'device', id: d.id })), s)
 
   // 4. Edits to the current draft
-  const swap = /换|改|派|安排/.test(text) && devices.length === 1 ? devices[0] : null
-  if (s.draft && (time || mode || swap)) {
+  const swap = swapTarget(text, context)
+  if (s.draft && (read || mode || swap)) {
     if (finished) return { segments: ['上一个任务已经结束。要再次巡检，请重新说明条件。'], suggestion: SAMPLE_REQUEST }
     if (locked) return { segments: [notEditable] }
+    if (read && !time) {
+      const undo = 'problem' in read && read.problem === 'not_now' && s.draft.startTime?.type === 'now'
+      const patch = { ...(undo ? { startTime: null } : {}), ...(mode ? { mode } : {}), ...(swap?.kind === 'device' ? { deviceId: swap.id } : {}) }
+      return { segments: [askTime(read, undo ? null : s, now)], effects: { patchDraft: patch } }
+    }
     const willHaveTime = !!(time ?? s.draft.startTime)
     const device = s.devices.find((d) => d.id === (swap?.id ?? s.draft!.deviceId))!
     const v = checkDevice(device, s.analysis!.minBattery)
+    const other = s.devices.find((d) => checkDevice(d, s.analysis!.minBattery).eligible)
     const body: Segment[] = v.eligible
       ? [willHaveTime ? (s.draft.startTime ? '已修改，地图和任务卡已同步，请核对后确认。' : '航线已画在地图上，请核对任务后确认。') : '已更新。还差开始时间，想什么时候开始？']
-      : [{ kind: 'device', id: device.id }, ` ${v.reason}，不能下发。请在任务卡里换一台设备。`]
+      : [{ kind: 'device', id: device.id }, ` ${v.reason}，不能下发。${willHaveTime || !other ? '请在任务卡里换一台设备。' : `可以说：换成${other.name}。`}`]
     return {
       segments: body,
       showTask: willHaveTime,
@@ -151,9 +184,12 @@ function route(text: string, context: EntityRef[], s: AppState, now: number): AI
     }
   }
 
+  if (s.draft && s.execution.phase === 'idle' && /不|别/.test(text) && /换|派|用|选/.test(text) && devices.length)
+    return { segments: [{ kind: 'device', id: s.draft.deviceId }, ' 仍是执行设备，没有更换。'] }
+
   // A new screening would replace the task that is waiting, so none is suggested below.
   if (s.draft && s.execution.phase === 'idle' && !refs.length)
-    return { segments: ['我没听懂这句话，当前任务没有变化。你可以问设备的状态，或者为什么能派、不能派；也可以改开始时间、巡检方式或执行设备。'] }
+    return { segments: [!s.draft.startTime ? `我没听懂这句话，任务还差开始时间。${TIME_EXAMPLE}` : '我没听懂这句话，当前任务没有变化。你可以问设备的状态，或者为什么能派、不能派；也可以改开始时间、巡检方式或执行设备。'] }
 
   // 5. Assigning without a condition: ask instead of inventing one.
   if (/派|安排/.test(text))

@@ -46,11 +46,11 @@ export function RouteIcon({ mode, size = 20 }: { mode: keyof typeof ROUTE; size?
 /** Phones: drawn 32px high because it is not part of the product, but 44px to the finger. */
 const DEMO_TOUCH = "max-md:relative max-md:h-8 max-md:after:absolute max-md:after:-inset-y-1.5 max-md:after:inset-x-0 max-md:after:content-['']"
 
-export function Segmented<T extends string>({ label, value, options, onChange, demo, disabled }: {
-  label: string; value: T; options: { value: T; label: string; icon?: React.ReactNode }[]; onChange: (v: T) => void; demo?: boolean; disabled?: boolean
+export function Segmented<T extends string>({ label, value, options, onChange, demo, disabled, title }: {
+  label: string; value: T; options: { value: T; label: string; icon?: React.ReactNode }[]; onChange: (v: T) => void; demo?: boolean; disabled?: boolean; title?: string
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className={`flex rounded-lg p-0.5 ${demo ? 'bg-field' : 'border border-line'}`}>
+    <div role="radiogroup" aria-label={label} title={title} className={`flex rounded-lg p-0.5 ${demo ? 'bg-field' : 'border border-line'}`}>
       {options.map((o) => (
         <button
           key={o.value}

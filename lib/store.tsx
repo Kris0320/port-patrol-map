@@ -6,7 +6,7 @@ import { DEVICES, ZONE } from '@/data/seed'
 import { pointAlong } from './geo'
 import { respond } from './mock-ai'
 import { SPEED } from './route'
-import { NB, clock, confirmation, currentRoute, formatDuration, preflight, progressInfo, rearrangeRequest, replacementNote, replacements, sameRef } from './rules'
+import { NB, clock, confirmation, currentRoute, demoLocked, formatDuration, preflight, progressInfo, rearrangeRequest, replacementNote, replacements, sameRef } from './rules'
 
 const idle: Execution = { phase: 'idle', progress: 0, route: null, startBattery: 0, breakpoint: null }
 
@@ -108,6 +108,9 @@ function tick(s: AppState, dt: number, now: number): AppState {
 /** Attached objects keep one order, whatever the click order: devices A, B, C, then the zone. */
 const rank = (r: EntityRef) => (r.kind === 'zone' ? 9 : 'ABC'.indexOf(r.id))
 
+/** The devices have moved or one is offline, so another demo has to begin again. */
+const startsOver = (s: AppState) => !!s.dropped || s.execution.phase === 'completed' || s.execution.phase === 'ended'
+
 export function reducer(s: AppState, a: Action): AppState {
   switch (a.type) {
     case 'select':
@@ -205,7 +208,8 @@ export function reducer(s: AppState, a: Action): AppState {
       })
     }
     case 'setScenario':
-      return { ...s, scenario: a.scenario }
+      if (a.scenario === s.scenario || demoLocked(s)) return s
+      return startsOver(s) ? { ...initialState, seq: s.seq, scenario: a.scenario } : { ...s, scenario: a.scenario }
     case 'cancelTask': {
       const cleared = { draft: null, analysis: null, execution: idle }
       if (s.execution.phase === 'idle') return say({ ...s, ...cleared }, { segments: ['任务已取消。'] })
