@@ -1,9 +1,41 @@
 <!-- Generated from content/design-notes.ts by "npm run readme". Edit that file instead. -->
 # 港区设备态势
 
-**在线体验：[patrol.wuqihang.com](https://patrol.wuqihang.com)**（建议用电脑打开）
+**在线体验：[patrol.wuqihang.com](https://patrol.wuqihang.com)**（建议优先用电脑打开；手机也做了适配，可以走完主要流程）
 
 在一张港区地图和一个对话框里，完成一次巡检：看设备状态、筛选设备、定时间、确认、执行，以及设备途中离线时怎么处理。设备数据、AI 回复和执行过程都是模拟的。
+
+## 先看重点
+
+我负责定方向、判断和验收，代码由 AI 写。下面三处，我没有照 AI 的建议做。
+
+### ① 设备失联后，不提供返航
+
+AI 的第一版方案在失联后提供“返航”和“人工接管”。我用另一个 AI 对话审查方案时发现，失联的设备收不到指令，放这些按钮会让人误以为有用。所以只保留“尝试重连”和“结束任务并记录断点”。
+
+现在的离线处理，返航在写代码前就去掉了
+
+![现在的离线处理，返航在写代码前就去掉了](public/notes/offline-now.webp)
+
+### ② 顶栏从两行改成一行
+
+AI 建议调整间距。我认为只要是两行就会挤，问题不在间距。任务状态在地图和对话里已经有了，所以从顶栏拿掉。改完发现 logo 和设备圆圈显得大，又调小了一档。
+
+修改前
+
+![修改前：顶栏从两行改成一行](public/notes/topbar-before.webp)
+
+修改后
+
+![修改后：顶栏从两行改成一行](public/notes/topbar-after.webp)
+
+### ③ 地图按真实材料配色
+
+我在手机上发现地图和面板颜色太接近。AI 先给了整体偏棕的方案，我觉得像盖了一层棕色，不像真实场景。最后参考港口卫星图，把地面、道路、集装箱和海面分开配色。
+
+| AI 的方案（未采用） | 现在 |
+|---|---|
+| ![AI 的方案（未采用）：地图按真实材料配色](public/notes/map-proposal.webp) | ![现在：地图按真实材料配色](public/notes/map-now.webp) |
 
 ## 运行方式
 
@@ -101,13 +133,13 @@ npm run dev
 
 | 修改前 | 修改后 |
 |---|---|
-| ![修改前](public/notes/assign-before.webp) | ![修改后](public/notes/assign-after.webp) |
+| ![修改前：从旧卡片查看设备 B：修改后能看出任务仍然用设备 A](public/notes/assign-before.webp) | ![修改后：从旧卡片查看设备 B：修改后能看出任务仍然用设备 A](public/notes/assign-after.webp) |
 
 **初始界面：修改后设备状态的颜色含义分开，提示也能看出可以点击**
 
 | 修改前 | 修改后 |
 |---|---|
-| ![修改前](public/notes/start-before.webp) | ![修改后](public/notes/start-after.webp) |
+| ![修改前：初始界面：修改后设备状态的颜色含义分开，提示也能看出可以点击](public/notes/start-before.webp) | ![修改后：初始界面：修改后设备状态的颜色含义分开，提示也能看出可以点击](public/notes/start-after.webp) |
 
 其他修改，以及每个问题是我、AI 自测还是另一个审查对话发现的，见 docs/ITERATION_LOG.md。各版本截图见 docs/screenshots。
 

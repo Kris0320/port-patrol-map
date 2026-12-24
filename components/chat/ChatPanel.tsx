@@ -137,7 +137,12 @@ export function ChatPanel({ inputRef, onCollapse, sheet }: { inputRef: RefObject
           </div>
         )}
         {groupChat(state.messages).map((x) => x.kind === 'record' ? <ExecutionRecord key={x.id} events={x.events} /> : <Message key={x.message.id} message={x.message} />)}
-        {state.pending && <p className="animate-pulse text-sm text-muted">正在核对设备数据…</p>}
+        {state.pending && (
+          <p className="flex items-center gap-2 text-sm text-muted">
+            <span aria-hidden className="flex gap-1">{[0, 1, 2].map((i) => <span key={i} className="wait-dot" />)}</span>
+            正在核对设备数据…
+          </p>
+        )}
         </div>
       </div>
 

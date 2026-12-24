@@ -2,13 +2,12 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { ICONS, Icon } from '@/components/ui'
-import { NOTES, NOTES_INTRO, type NoteBlock } from '@/content/design-notes'
-import { ImageViewer } from './ImageViewer'
+import { HIGHLIGHTS, NOTES, NOTES_INTRO, altOf, isHeading, type NoteBlock, type Pictures } from '@/content/design-notes'
+import { ImageViewer, STRIP } from './ImageViewer'
 
-const sides = (b: Extract<NoteBlock, { kind: 'compare' }>) =>
-  [{ label: '修改前', file: b.before }, { label: '修改后', file: b.after }].map((s) => ({ ...s, src: `/notes/large/${s.file}`, alt: `${s.label}：${b.caption}` }))
+const zoomable = (b: Pictures) => b.items.map((i) => ({ ...i, src: `/notes/large/${i.file}`, alt: altOf(b, i.label), strip: b.strip }))
 /** Every picture in the notes, in reading order. */
-const PICTURES = NOTES.flatMap((s) => s.blocks.flatMap((b) => (b.kind === 'compare' ? sides(b) : [])))
+const PICTURES = [HIGHLIGHTS, ...NOTES].flatMap((s) => s.blocks.flatMap((b) => (b.kind === 'pictures' ? zoomable(b) : [])))
 
 function Block({ block: b, onZoom }: { block: NoteBlock; onZoom: (picture: number) => void }) {
   if (b.kind === 'list')
@@ -29,22 +28,24 @@ function Block({ block: b, onZoom }: { block: NoteBlock; onZoom: (picture: numbe
         </tbody>
       </table>
     )
-  if (b.kind === 'compare')
+  if (b.kind === 'pictures')
     return (
       <figure>
-        <figcaption className="mb-2 font-medium text-ink">{b.caption}</figcaption>
-        <div className="grid grid-cols-2 gap-2 max-md:grid-cols-1">
-          {sides(b).map(({ label, file, src, alt }) => (
+        {b.caption && <figcaption className="mb-2 font-medium text-ink">{b.caption}</figcaption>}
+        <div className={`grid gap-2 max-md:grid-cols-1 ${b.strip || b.items.length === 1 ? '' : 'grid-cols-2'}`}>
+          {zoomable(b).map(({ label, file, src, alt, strip }) => (
             <button key={file} onClick={() => onZoom(PICTURES.findIndex((p) => p.src === src))} className="block cursor-zoom-in text-left text-[13px] text-muted hover:text-ink">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={`/notes/${file}`} alt={alt} width={1100} height={643} loading="lazy" className="mb-1 w-full rounded-md border border-line" />
+              <img src={`/notes/${file}`} alt={alt} width={strip ? 1190 : 1100} height={strip ? 124 : 688} loading="lazy" className={`mb-1 w-full rounded-md ${strip ? `outline outline-1 -outline-offset-1 outline-line ${STRIP}` : 'border border-line'}`} />
               {label}（点开看大图）
             </button>
           ))}
         </div>
       </figure>
     )
-  return /^\d\. /.test(b.text) ? <h4 className="pt-1 font-semibold text-ink">{b.text}</h4> : <p>{b.text}</p>
+  if (!isHeading(b.text)) return <p>{b.text}</p>
+  const Heading = /^\d/.test(b.text) ? 'h5' : 'h4'
+  return <Heading className="pt-1 font-semibold text-ink">{b.text}</Heading>
 }
 
 /** Native dialog: focus stays inside and Esc closes it. */
@@ -74,12 +75,24 @@ export function NotesDrawer({ open, onClose }: { open: boolean; onClose: () => v
         </header>
         <div className="thin-scroll flex-1 space-y-8 overflow-y-auto px-6 py-6 text-sm leading-[1.8] text-soft">
           <p className="text-[15px] text-ink">{NOTES_INTRO}</p>
-          {NOTES.map((s) => (
-            <section key={s.title} className="space-y-3">
-              <h3 className="text-base font-semibold text-ink">{s.title}</h3>
-              {s.blocks.map((b, i) => <Block key={i} block={b} onZoom={setZoomed} />)}
-            </section>
-          ))}
+          <section className="space-y-3">
+            <h3 className="text-base font-semibold text-ink">{HIGHLIGHTS.title}</h3>
+            {HIGHLIGHTS.blocks.map((b, i) => <Block key={i} block={b} onZoom={setZoomed} />)}
+          </section>
+          <section>
+            <h3 className="mb-3 text-base font-semibold text-ink">详细说明</h3>
+            <div className="border-t border-line">
+              {NOTES.map((s) => (
+                <details key={s.title} className="group border-b border-line">
+                  <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 text-ink hover:text-soft [&::-webkit-details-marker]:hidden">
+                    <h4 className="font-medium">{s.title}</h4>
+                    <span className="text-muted transition-transform group-open:rotate-90"><Icon d={ICONS.next} /></span>
+                  </summary>
+                  <div className="space-y-3 pb-5 pt-1">{s.blocks.map((b, i) => <Block key={i} block={b} onZoom={setZoomed} />)}</div>
+                </details>
+              ))}
+            </div>
+          </section>
         </div>
       </div>
     </dialog>

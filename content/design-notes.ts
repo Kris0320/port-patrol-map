@@ -3,11 +3,34 @@ export type NoteBlock =
   | { kind: 'p'; text: string }
   | { kind: 'list'; items: string[] }
   | { kind: 'table'; head: string[]; rows: string[][] }
-  | { kind: 'compare'; caption: string; before: string; after: string }
+  | Pictures
+/** `about` says what the pictures show when no caption is printed above them. A strip is a wide, low crop such as the top bar. */
+export type Pictures = { kind: 'pictures'; caption?: string; about?: string; strip?: boolean; items: { label: string; file: string }[] }
 export type NoteSection = { title: string; blocks: NoteBlock[] }
 
 export const NOTES_INTRO =
   '在一张港区地图和一个对话框里，完成一次巡检：看设备状态、筛选设备、定时间、确认、执行，以及设备途中离线时怎么处理。设备数据、AI 回复和执行过程都是模拟的。'
+
+/** Shown first and always open. NOTES below it are the details. */
+export const HIGHLIGHTS: NoteSection = {
+  title: '先看重点',
+  blocks: [
+    { kind: 'p', text: '我负责定方向、判断和验收，代码由 AI 写。下面三处，我没有照 AI 的建议做。' },
+    { kind: 'p', text: '① 设备失联后，不提供返航' },
+    { kind: 'p', text: 'AI 的第一版方案在失联后提供“返航”和“人工接管”。我用另一个 AI 对话审查方案时发现，失联的设备收不到指令，放这些按钮会让人误以为有用。所以只保留“尝试重连”和“结束任务并记录断点”。' },
+    { kind: 'pictures', items: [{ label: '现在的离线处理，返航在写代码前就去掉了', file: 'offline-now.webp' }] },
+    { kind: 'p', text: '② 顶栏从两行改成一行' },
+    { kind: 'p', text: 'AI 建议调整间距。我认为只要是两行就会挤，问题不在间距。任务状态在地图和对话里已经有了，所以从顶栏拿掉。改完发现 logo 和设备圆圈显得大，又调小了一档。' },
+    { kind: 'pictures', about: '顶栏从两行改成一行', strip: true, items: [{ label: '修改前', file: 'topbar-before.webp' }, { label: '修改后', file: 'topbar-after.webp' }] },
+    { kind: 'p', text: '③ 地图按真实材料配色' },
+    { kind: 'p', text: '我在手机上发现地图和面板颜色太接近。AI 先给了整体偏棕的方案，我觉得像盖了一层棕色，不像真实场景。最后参考港口卫星图，把地面、道路、集装箱和海面分开配色。' },
+    { kind: 'pictures', about: '地图按真实材料配色', items: [{ label: 'AI 的方案（未采用）', file: 'map-proposal.webp' }, { label: '现在', file: 'map-now.webp' }] },
+  ],
+}
+
+/** A paragraph like "① …" or "1. …" is a heading. */
+export const isHeading = (text: string) => /^([①-⑨]|\d\.) /.test(text)
+export const altOf = (b: Pictures, label: string) => [label, b.caption ?? b.about].filter(Boolean).join('：')
 
 export const NOTES: NoteSection[] = [
   {
@@ -107,8 +130,8 @@ export const NOTES: NoteSection[] = [
         '颜色让人看不出设备能不能用：设备 B 前面是绿点，后面是黄色电量。现在圆圈和圆点只表示连接，电量低于用户所提条件时才变黄，能不能派用文字写明。',
         '预设提示看不出可以点击：原来的示例请求像一条已发出的消息。我参考之前做 AI 助手的做法，改成“你可以这样问”和几条带箭头的选项。',
       ] },
-      { kind: 'compare', caption: '从旧卡片查看设备 B：修改后能看出任务仍然用设备 A', before: 'assign-before.webp', after: 'assign-after.webp' },
-      { kind: 'compare', caption: '初始界面：修改后设备状态的颜色含义分开，提示也能看出可以点击', before: 'start-before.webp', after: 'start-after.webp' },
+      { kind: 'pictures', caption: '从旧卡片查看设备 B：修改后能看出任务仍然用设备 A', items: [{ label: '修改前', file: 'assign-before.webp' }, { label: '修改后', file: 'assign-after.webp' }] },
+      { kind: 'pictures', caption: '初始界面：修改后设备状态的颜色含义分开，提示也能看出可以点击', items: [{ label: '修改前', file: 'start-before.webp' }, { label: '修改后', file: 'start-after.webp' }] },
       { kind: 'p', text: '其他修改，以及每个问题是我、AI 自测还是另一个审查对话发现的，见 docs/ITERATION_LOG.md。各版本截图见 docs/screenshots。' },
       { kind: 'p', text: '自动测试覆盖筛选、拦截、时间解析、追问、多选对象、详情卡位置、执行、离线、重连、结束后重新安排，停下、返航和取消的说法，以及主要颜色的对比度（包括地图上的文字和线）。' },
     ],
