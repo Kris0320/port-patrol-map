@@ -1,37 +1,37 @@
 /** Every color in the app. Tailwind, the SVG map and the contrast test all read this file. */
 export const COLORS = {
-  // Surfaces
-  sea: '#0A141D',
-  panel: '#111A23',
-  raised: '#1B2733',
-  field: '#0D151D',
-  label: '#0E1820',
-  line: '#2C3B49', // dividers and card outlines only, never the edge of a control
-  edge: '#6C8092', // outline of inputs and secondary buttons
+  // Surfaces: neutral grays, so blue always means something
+  sea: '#141516',
+  panel: '#1C1D1F',
+  raised: '#27282B',
+  field: '#151617',
+  label: '#17181A',
+  line: '#3A3C40', // dividers and card outlines only, never the edge of a control
+  edge: '#85888D', // outline of inputs and secondary buttons
 
   // Text
-  ink: '#E9F0F5',
-  soft: '#C7D3DC',
-  muted: '#A3B3C0',
-  faint: '#8A9AA8',
+  ink: '#F0F0F0',
+  soft: '#D3D4D6',
+  muted: '#B2B4B8',
+  faint: '#9B9DA2',
 
   // Primary action: solid blue, buttons only
   action: '#2468D8',
   actionHover: '#1D5AC0',
-  disabled: '#263340',
+  disabled: '#34363A',
 
   // Selected: deep blue fill with a blue outline
   zone: '#62A8FF',
   selected: '#1B3654',
   selectedInk: '#CFE4FF',
 
-  bubble: '#30465A', // user message
-  tag: '#263544', // neutral status tag
+  bubble: '#414348', // user message
+  tag: '#37393D', // neutral status tag
 
   // Status: one meaning each
   ok: '#3FD28B',
   warn: '#F2B04A',
-  off: '#93A2AF',
+  off: '#A3A5AA',
   danger: '#FF6B66',
   okTint: '#123B2A',
   okInk: '#8FEBBD',
@@ -42,24 +42,24 @@ export const COLORS = {
   dangerPanel: '#2B1719',
 } as const
 
-/** Schematic port. Quiet on purpose; only the place names have to be readable. */
+/** Schematic port: neutral land, deep blue water. Quiet on purpose; only the place names have to be readable. */
 export const PORT = {
-  water: '#0A1C2E',
-  wave: '#10273D',
-  land: '#18232D',
-  shore: '#46607A',
-  road: '#212E3A',
-  lane: '#34475A',
-  blocks: ['#24333F', '#283946', '#202E39'],
-  building: '#22303C',
-  buildingEdge: '#33475A',
-  crane: '#4A6074',
-  ship: '#1C2A36',
-  shipEdge: '#3A4D5D',
-  cargo: '#2A3B49',
-  name: '#93A6B7',
-  waterName: '#86A3BF',
-  plannedDim: '#9AA9B5',
+  water: '#112234',
+  wave: '#1A2E43',
+  land: '#202123',
+  shore: '#6C7077',
+  road: '#2F3134',
+  lane: '#54575C',
+  blocks: ['#3A3C40', '#46494E', '#323438'],
+  building: '#323437',
+  buildingEdge: '#505358',
+  crane: '#72757B',
+  ship: '#2B2D30',
+  shipEdge: '#5C5F65',
+  cargo: '#404247',
+  name: '#B0B2B6',
+  waterName: '#97ABBF',
+  plannedDim: '#A8AAAE',
 } as const
 
 const channel = (v: number) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
