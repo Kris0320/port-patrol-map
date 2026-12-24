@@ -107,6 +107,14 @@ export function progressInfo(e: Execution) {
   }
 }
 
+/** How much of the current step is done, 0 to 1. Only flying can be measured; sending a task is either received or not. */
+export function stepFill({ route, progress, phase }: Execution) {
+  if (!route || phase === 'idle' || phase === 'scheduled' || phase === 'dispatching') return 0
+  const flown = progress * route.lengthM
+  const part = phase === 'transit' ? flown / route.transitM : (flown - route.transitM) / (route.lengthM - route.transitM)
+  return Math.min(1, Math.max(0, part))
+}
+
 export function zoneDistance(d: Device, s: Pick<AppState, 'zone'>) {
   return insidePolygon(d.position, s.zone.polygon) ? null : Math.round(distToPolygon(d.position, s.zone.polygon))
 }

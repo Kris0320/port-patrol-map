@@ -3,7 +3,7 @@
 import { Battery } from '@/components/device'
 import { STYLE } from '@/components/styles'
 import { ICONS, Icon } from '@/components/ui'
-import { MODE_LABEL, PHASE_LABEL, formatDuration, formatMeters, formatStart, progressInfo } from '@/lib/rules'
+import { MODE_LABEL, PHASE_LABEL, formatDuration, formatMeters, formatStart, progressInfo, stepFill } from '@/lib/rules'
 import { DEMO_SPEED, useStore } from '@/lib/store'
 import type { Execution } from '@/types/schema'
 import { EntityChip } from './EntityChip'
@@ -23,7 +23,7 @@ export function MissionPanel({ compact }: { compact: boolean }) {
   const device = state.devices.find((d) => d.id === draft.deviceId)!
   const lost = e.phase === 'link_lost' || e.phase === 'ended'
   const tone = lost ? 'text-danger' : e.phase === 'reconnecting' ? 'text-ink' : 'text-ok'
-  const bar = lost ? 'bg-danger' : e.phase === 'reconnecting' ? 'bg-danger' : 'bg-ok'
+  const cut = lost || e.phase === 'reconnecting'
   const current = STEP_OF[e.phase]
 
   return (
@@ -39,7 +39,10 @@ export function MissionPanel({ compact }: { compact: boolean }) {
           const active = i === current
           return (
             <li key={label} className={active ? (lost ? 'text-danger' : 'text-ink') : done ? 'text-ink' : 'text-faint'}>
-              <span className={`mb-1.5 block h-1 rounded-full ${done ? 'bg-ok' : active ? bar : 'bg-line'}`} />
+              {/* A step in progress has a light track. Flying fills it by distance, and it stops where the link was lost. */}
+              <span className={`mb-1.5 block h-1 overflow-hidden rounded-full ${done ? 'bg-ok' : active ? (cut ? 'bg-danger/30' : 'bg-ok/30') : 'bg-line'}`}>
+                {active && <span className={`block h-full origin-left ${cut ? 'bg-danger' : 'bg-ok'}`} style={{ transform: `scaleX(${stepFill(e)})` }} />}
+              </span>
               <span className="flex items-center gap-0.5 whitespace-nowrap">
                 {done && <Icon d={ICONS.check} size={11} />}
                 {label}
