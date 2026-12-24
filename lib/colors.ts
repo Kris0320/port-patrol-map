@@ -28,8 +28,8 @@ export const COLORS = {
   bubble: '#303236', // user message, darker than any button
   segment: '#62656B', // chosen demo option, on a `field` track
 
-  // Status: one meaning each
-  ok: '#3FD28B',
+  // Status: each color has a fixed use
+  ok: '#3FD28B', // device online, and task progress including the finished part; never for screening results
   warn: '#F2B04A',
   off: '#A3A5AA',
   danger: '#FF6B66',
