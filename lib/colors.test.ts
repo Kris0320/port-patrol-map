@@ -66,6 +66,11 @@ test('selected state, input edges and device circles are at least 3:1', () => {
   ], 3)
 })
 
+test('the frame of a floating panel is clearer than a divider and weaker than the input edge', () => {
+  const [divider, frame, input] = [C.line, C.floatEdge, C.edge].map((c) => contrast(c, C.panel))
+  assert.ok(divider < frame && frame < input)
+})
+
 test('components hold no colors of their own', () => {
   const files = readdirSync('components', { recursive: true, encoding: 'utf8' }).filter((f) => /\.tsx?$/.test(f))
   for (const f of files) assert.doesNotMatch(readFileSync(`components/${f}`, 'utf8'), /#[0-9a-fA-F]{6}\b/, f)

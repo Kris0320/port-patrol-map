@@ -8,6 +8,7 @@ export const COLORS = {
   label: '#17181A',
   line: '#3A3C40', // dividers and card outlines only
   edge: '#85888D', // outline of the message input
+  floatEdge: '#55585E', // outer frame of panels that float on the map, nothing else
 
   // Text
   ink: '#F0F0F0',
