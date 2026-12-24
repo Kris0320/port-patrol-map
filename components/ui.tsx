@@ -43,6 +43,9 @@ export function RouteIcon({ mode, size = 20 }: { mode: keyof typeof ROUTE; size?
 }
 
 /** `demo` is smaller and gray: a demo control is not a product choice. */
+/** Phones: drawn 32px high because it is not part of the product, but 44px to the finger. */
+const DEMO_TOUCH = "max-md:relative max-md:h-8 max-md:after:absolute max-md:after:-inset-y-1.5 max-md:after:inset-x-0 max-md:after:content-['']"
+
 export function Segmented<T extends string>({ label, value, options, onChange, demo, disabled }: {
   label: string; value: T; options: { value: T; label: string; icon?: React.ReactNode }[]; onChange: (v: T) => void; demo?: boolean; disabled?: boolean
 }) {
@@ -55,7 +58,7 @@ export function Segmented<T extends string>({ label, value, options, onChange, d
           aria-checked={o.value === value}
           disabled={disabled}
           onClick={() => onChange(o.value)}
-          className={`flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-md text-[13px] max-md:h-11 disabled:cursor-not-allowed ${demo ? 'h-[26px] px-2.5' : 'h-8'} ${o.value === value ? (demo ? STYLE.demoSelected : STYLE.selected) : `${demo ? '' : 'border border-transparent'} text-muted hover:text-ink`}`}
+          className={`flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-md text-[13px] disabled:cursor-not-allowed ${demo ? `h-[26px] px-2.5 ${DEMO_TOUCH}` : 'h-8 max-md:h-11'} ${o.value === value ? (demo ? STYLE.demoSelected : STYLE.selected) : `${demo ? '' : 'border border-transparent'} text-muted hover:text-ink`}`}
         >
           {o.icon}
           {o.label}

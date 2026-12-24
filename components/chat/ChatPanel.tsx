@@ -141,12 +141,12 @@ export function ChatPanel({ inputRef, onCollapse, sheet }: { inputRef: RefObject
         </div>
       </div>
 
-      {/* Lowered: the input stays, with the prompts in one row. A running task shows its progress instead. */}
+      {/* Lowered: the input stays, with the prompts side by side, each in full because a tap sends it. A running task shows its progress instead. */}
       <div ref={sheet.footRef} className={`max-md:shrink-0 ${down && tasked ? 'max-md:hidden' : ''}`}>
       {empty && peek && !state.selected && (
         <div aria-label="提示" className="flex gap-2 overflow-x-auto px-2 pt-2 [scrollbar-width:none] md:hidden">
           {PROMPTS.map((p) => (
-            <button key={p} onClick={() => send(p)} className={`h-11 max-w-[78%] shrink-0 truncate rounded-lg px-3.5 text-sm ${STYLE.secondary}`}>{p}</button>
+            <button key={p} onClick={() => send(p)} className={`min-h-11 max-w-[82%] shrink-0 rounded-lg px-3.5 py-2 text-left text-sm leading-[22px] ${STYLE.secondary}`}>{p}</button>
           ))}
         </div>
       )}
