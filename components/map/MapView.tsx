@@ -1,0 +1,197 @@
+'use client'
+
+import { useEffect } from 'react'
+import { ICONS, Icon, StatusDot, batteryTone } from '@/components/ui'
+import { distToPolygon } from '@/lib/geo'
+import { emphasised, sameRef } from '@/lib/rules'
+import { useStore } from '@/lib/store'
+import type { Device, EntityRef, Point } from '@/types/schema'
+import { BaseMap } from './BaseMap'
+import { DetailCard } from './DetailCard'
+import { useCamera, type Insets } from './useCamera'
+
+const CARD_W = 240
+const ZONE_REF: EntityRef = { kind: 'zone', id: 'zoneA' }
+const toPath = (pts: Point[]) => pts.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ')
+
+export function MapView({ insets, onAddContext }: { insets: Insets; onAddContext: () => void }) {
+  const { state, dispatch } = useStore()
+  const { ref, cam, size, center, project, flyTo, flyToBox, home, zoomAt } = useCamera(insets)
+  const { devices, zone, selected, focus } = state
+
+  useEffect(() => {
+    if (!focus) return
+    const t = focus.target
+    if (t.kind === 'device') {
+      const p = devices.find((d) => d.id === t.id)!.position
+      flyTo({ ...p, k: 1.05 })
+    } else {
+      const xs = zone.polygon.map((p) => p.x)
+      const ys = zone.polygon.map((p) => p.y)
+      flyToBox({ x0: Math.min(...xs) - 160, x1: Math.max(...xs) + 160, y0: Math.min(...ys) - 140, y1: Math.max(...ys) + 140 })
+    }
+    // Runs once per focus command, not when devices move.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focus])
+
+  const emph = emphasised(state)
+  const dimmed = (r: EntityRef) => emph.length > 0 && !emph.some((e) => sameRef(e, r)) && !sameRef(selected, r)
+  const zonePts = zone.polygon.map(project)
+  const zoneOn = emph.length > 0 || sameRef(selected, ZONE_REF)
+  const selectedDevice = selected?.kind === 'device' ? devices.find((d) => d.id === selected.id)! : null
+
+  // Straight line from the selected device to the closest point of the zone border.
+  const link = selectedDevice && {
+    a: project(selectedDevice.position),
+    b: nearestOnBorder(project(selectedDevice.position), zonePts),
+    m: Math.round(distToPolygon(selectedDevice.position, zone.polygon)),
+  }
+
+  const anchor = selectedDevice ? project(selectedDevice.position) : selected ? zonePts[0] : null
+  const scale = scaleBar(cam?.k ?? 1)
+
+  return (
+    <div
+      ref={ref}
+      className="absolute inset-0 cursor-grab touch-none select-none overflow-hidden active:cursor-grabbing"
+      onClick={(e) => { if (e.target instanceof SVGElement && !e.target.closest('[data-hit]')) dispatch({ type: 'select', target: null }) }}
+    >
+      {cam && (
+        <>
+          <svg width={size.w} height={size.h} className="absolute inset-0" role="img" aria-label="港区示意地图">
+            <g transform={`translate(${center.x} ${center.y}) scale(${cam.k}) translate(${-cam.x} ${-cam.y})`}>
+              <BaseMap />
+            </g>
+            <path
+              data-hit
+              d={`${toPath(zonePts)} Z`}
+              onClick={() => dispatch({ type: 'select', target: ZONE_REF })}
+              className="cursor-pointer transition-[fill-opacity]"
+              fill="#62A8FF"
+              fillOpacity={zoneOn ? 0.2 : 0.09}
+              stroke="#62A8FF"
+              strokeWidth={zoneOn ? 2.5 : 1.75}
+              strokeDasharray="9 6"
+            />
+            {link && (
+              <path d={toPath([link.a, link.b])} stroke="#E9F0F5" strokeOpacity="0.7" strokeWidth="1.5" strokeDasharray="3 5" fill="none" />
+            )}
+          </svg>
+
+          <button
+            onClick={() => dispatch({ type: 'select', target: ZONE_REF })}
+            style={{ transform: `translate(${zonePts[0].x}px, ${zonePts[0].y - 34}px)` }}
+            className="absolute left-0 top-0 rounded-md bg-[#17345A] px-2.5 py-1 text-[13px] font-semibold text-[#CFE4FF]"
+          >
+            {zone.name}
+          </button>
+
+          {link && (
+            <span
+              style={{ transform: `translate(${(link.a.x + link.b.x) / 2}px, ${(link.a.y + link.b.y) / 2}px) translate(-50%, -50%)` }}
+              className="pointer-events-none absolute left-0 top-0 rounded bg-panel px-1.5 py-0.5 text-xs tabular-nums"
+            >
+              {link.m} m
+            </span>
+          )}
+
+          {devices.map((d) => {
+            const r: EntityRef = { kind: 'device', id: d.id }
+            return (
+              <DeviceMarker
+                key={d.id}
+                device={d}
+                at={project(d.position)}
+                dimmed={dimmed(r)}
+                active={sameRef(selected, r)}
+                pulse={focus && sameRef(focus.target, r) ? focus.nonce : null}
+                onClick={() => dispatch({ type: 'select', target: r })}
+              />
+            )
+          })}
+
+          {anchor && selected && (
+            <div
+              className="absolute left-0 top-0 z-10 cursor-default"
+              onPointerDown={(e) => e.stopPropagation()}
+              style={{
+                transform: `translate(${cardX(anchor.x, selectedDevice ? 78 : 16, size.w - insets.right)}px, ${clamp(anchor.y - 80, insets.top, size.h - 260)}px)`,
+              }}
+            >
+              <DetailCard key={selected.id} target={selected} onAdd={onAddContext} />
+            </div>
+          )}
+
+          <div className="surface absolute bottom-4 flex flex-col rounded-lg" style={{ right: insets.right }}>
+            <MapButton label="放大" icon={ICONS.plus} onClick={() => zoomAt(1.35)} />
+            <MapButton label="缩小" icon={ICONS.minus} onClick={() => zoomAt(1 / 1.35)} />
+            <MapButton label="回到全局视图" icon={ICONS.fit} onClick={home} />
+          </div>
+
+          <div className="pointer-events-none absolute bottom-4 left-4 flex items-end gap-4 text-xs text-muted">
+            <div>
+              <span className="tabular-nums">{scale.m} m</span>
+              <div className="mt-1 h-1.5 border border-t-0 border-muted" style={{ width: scale.px }} />
+            </div>
+            <span>↑ 北</span>
+            <span>示意底图，数据为模拟</span>
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
+
+function DeviceMarker(p: { device: Device; at: Point; dimmed: boolean; active: boolean; pulse: number | null; onClick: () => void }) {
+  const { device: d } = p
+  const ring = d.connection === 'offline' ? 'border-off border-dashed text-off' : d.battery <= 40 ? 'border-warn text-warn' : 'border-ok text-ok'
+  return (
+    <button
+      onClick={p.onClick}
+      style={{ transform: `translate(${p.at.x}px, ${p.at.y}px) translate(-50%, -19px)` }}
+      className={`absolute left-0 top-0 flex flex-col items-center gap-1.5 transition-opacity duration-300 ${p.dimmed ? 'opacity-55' : ''}`}
+    >
+      <span className="relative">
+        {p.pulse !== null && <span key={p.pulse} className="ping-once absolute inset-0 rounded-full border-2 border-ink" />}
+        <span className={`flex h-[38px] w-[38px] items-center justify-center rounded-full border-[2.5px] bg-[#0E1820] text-[15px] font-bold ${ring} ${p.active ? 'ring-2 ring-ink ring-offset-2 ring-offset-[#0E1820]' : ''}`}>
+          {d.id}
+        </span>
+      </span>
+      <span className="flex items-center gap-1.5 whitespace-nowrap rounded-md bg-[#0E1820] px-2 py-1 text-xs">
+        <StatusDot device={d} />
+        <span>{d.connection === 'online' ? '在线' : '离线'}</span>
+        <span className={`tabular-nums ${batteryTone(d)}`}>{d.batterySource === 'live' ? `${d.battery}%` : `最后上报 ${d.battery}%`}</span>
+      </span>
+    </button>
+  )
+}
+
+const MapButton = ({ label, icon, onClick }: { label: string; icon: string; onClick: () => void }) => (
+  <button aria-label={label} title={label} onClick={onClick} className="flex h-9 w-9 items-center justify-center border-line text-muted hover:text-ink [&:not(:first-child)]:border-t">
+    <Icon d={icon} />
+  </button>
+)
+
+/** Beside the object, never on top of its status label: left first, right if there is no room. */
+const cardX = (x: number, gap: number, limit: number) =>
+  clamp(x - gap - CARD_W >= 16 ? x - gap - CARD_W : x + gap, 16, limit - CARD_W - 16)
+
+const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v))
+
+function nearestOnBorder(p: Point, poly: Point[]): Point {
+  let best = poly[0]
+  let min = Infinity
+  poly.forEach((a, i) => {
+    const b = poly[(i + 1) % poly.length]
+    const t = clamp(((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / ((b.x - a.x) ** 2 + (b.y - a.y) ** 2), 0, 1)
+    const q = { x: a.x + t * (b.x - a.x), y: a.y + t * (b.y - a.y) }
+    const d = Math.hypot(p.x - q.x, p.y - q.y)
+    if (d < min) { min = d; best = q }
+  })
+  return best
+}
+
+function scaleBar(k: number) {
+  const m = [20, 50, 100, 200, 500].find((v) => v * k >= 56) ?? 500
+  return { m, px: m * k }
+}
