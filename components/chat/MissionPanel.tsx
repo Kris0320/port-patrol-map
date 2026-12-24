@@ -52,7 +52,7 @@ export function MissionPanel() {
         <p className="mt-2.5 text-[13px] text-muted">{formatStart(draft.startTime, now)} · {MODE_LABEL[draft.mode]} · {formatMeters(e.route!.lengthM)}，不含返程</p>
       ) : (
         <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[13px] tabular-nums">
-          <span>已完成 {info.percent}%</span>
+          <span>航线已飞 {info.percent}%</span>
           <span className="text-muted">航点 {info.reached}/{e.route!.waypoints.length}</span>
           {(e.phase === 'transit' || e.phase === 'inspecting') && <span className="text-muted">剩余 {formatDuration(info.leftSec)}</span>}
           <Battery device={device} />

@@ -76,7 +76,7 @@ function route(text: string, context: EntityRef[], s: AppState, now: number): AI
 
   if (s.execution.route && /进度|到哪|多久|还要/.test(text)) {
     const info = progressInfo(s.execution)!
-    const base: Segment[] = [{ kind: 'device', id: s.draft!.deviceId }, ` ${PHASE_LABEL[s.execution.phase]}，已完成 ${info.percent}%`]
+    const base: Segment[] = [{ kind: 'device', id: s.draft!.deviceId }, ` ${PHASE_LABEL[s.execution.phase]}，航线已飞 ${info.percent}%`]
     return { segments: [...base, locked && s.execution.phase !== 'link_lost' ? `，预计还需 ${formatDuration(info.leftSec)}。` : '。'] }
   }
 
@@ -109,6 +109,10 @@ function route(text: string, context: EntityRef[], s: AppState, now: number): AI
     return { segments: ['已取消这次任务，没有下发任何指令。'], effects: { discardDraft: true } }
   }
 
+  // Before edits: "现在是什么状态" is a question, not a start time.
+  if (/状态/.test(text) && !mode)
+    return describe(refs.length ? refs : s.devices.map((d) => ({ kind: 'device', id: d.id })), s)
+
   // 4. Edits to the current draft
   const swap = /换|改|派|安排/.test(text) && devices.length === 1 ? devices[0] : null
   if (s.draft && (time || mode || swap)) {
@@ -138,7 +142,7 @@ function route(text: string, context: EntityRef[], s: AppState, now: number): AI
     return { segments: ['你想按什么条件选设备？例如在线，并且电量超过 50%。'], suggestion: SAMPLE_REQUEST }
 
   // 6. Questions about entities
-  if (/状态|3\s*台|三台|所有设备|全部设备/.test(text) && !refs.length)
+  if (/3\s*台|三台|所有设备|全部设备/.test(text) && !refs.length)
     return describe(s.devices.map((d) => ({ kind: 'device', id: d.id })), s)
   if (refs.length) return describe(refs, s)
 

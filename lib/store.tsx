@@ -86,7 +86,7 @@ function tick(s: AppState, dt: number, now: number): AppState {
       batterySource: 'last_reported',
     })
     return say({ ...lost, selected: null }, {
-      segments: [ref, ` 在 ${clock(now)} 离线，巡检中断。\n最后位置：${info.between}，已完成 ${info.percent}%。\n离线期间无法向它下发指令。${replacementNote(lost)}`],
+      segments: [ref, ` 在 ${clock(now)} 离线，巡检中断。\n最后位置：${info.between}，航线已飞 ${info.percent}%。\n离线期间无法向它下发指令。${replacementNote(lost)}`],
       recovery: true,
     })
   }
@@ -177,7 +177,7 @@ export function reducer(s: AppState, a: Action): AppState {
       const info = progressInfo(s.execution)!
       return say(setPhase(s, { phase: 'ended' }), {
         segments: [
-          `任务已在 ${clock(a.now)} 结束。断点记录：${info.between}，已完成 ${info.percent}%，离线时间 ${clock(s.execution.breakpoint!.at)}。\n`,
+          `任务已在 ${clock(a.now)} 结束。断点记录：${info.between}，航线已飞 ${info.percent}%，离线时间 ${clock(s.execution.breakpoint!.at)}。\n`,
           { kind: 'device', id: s.draft!.deviceId },
           ' 仍然离线，请安排人员到最后已知位置查看。',
         ],

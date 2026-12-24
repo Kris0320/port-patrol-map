@@ -5,6 +5,7 @@ import { useStore } from '@/lib/store'
 import type { AppState, ChatMessage } from '@/types/schema'
 import { AnalysisCard } from './AnalysisCard'
 import { EntityChip } from './EntityChip'
+import { PromptOption } from './PromptOption'
 import { TaskCard } from './TaskCard'
 import { TimePicker } from './TimePicker'
 
@@ -51,9 +52,7 @@ export function Message({ message: m }: { message: ChatMessage }) {
         </div>
       )}
       {reply.suggestion && (
-        <button onClick={() => send(reply.suggestion!)} className="rounded-lg border border-line px-3 py-2 text-left text-[13px] leading-relaxed hover:border-faint hover:bg-raised">
-          {reply.suggestion}
-        </button>
+        <PromptOption text={reply.suggestion} onSend={send} />
       )}
     </div>
   )

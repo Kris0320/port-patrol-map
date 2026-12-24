@@ -28,10 +28,19 @@ export function connectionOf(s: Pick<AppState, 'draft' | 'execution'>, d: Device
 
 const belowLabel = (d: Device, min: number) => `${d.battery === min ? '未超过' : '低于'} ${min}%`
 
-/** Whether the device can be sent, in words. Offline needs no badge: the connection already says it. */
+/** What the task device is doing. The top bar and the map both read this. Null = nothing beyond "offline". */
+function taskStatus(e: Execution): string | null {
+  if (e.phase === 'inspecting') return `巡检中 ${progressInfo(e)!.percent}%`
+  if (e.phase === 'completed') return '巡检完成'
+  if (e.phase === 'ended') return '任务已结束'
+  return e.phase === 'link_lost' ? null : PHASE_LABEL[e.phase]
+}
+
+/** Top bar: task status for the device that runs it, otherwise whether it can be sent. */
 export function deviceBadge(s: AppState, d: Device): string | null {
-  if (!s.analysis || d.connection === 'offline') return null
-  if (s.draft?.deviceId === d.id && isActive(s.execution)) return '本次任务'
+  if (!s.analysis) return null
+  if (s.draft?.deviceId === d.id && s.execution.phase !== 'idle') return taskStatus(s.execution)
+  if (d.connection === 'offline') return null
   return checkDevice(d, s.analysis.minBattery).eligible ? '符合条件' : belowLabel(d, s.analysis.minBattery)
 }
 
@@ -125,16 +134,16 @@ export function mapTag(s: AppState, d: Device): { text: string; tone: 'ok' | 'wa
   if (s.draft?.deviceId === d.id && s.execution.phase !== 'idle') {
     const e = s.execution
     if (e.phase === 'link_lost') return { text: '最后已知位置', tone: 'danger' }
-    if (e.phase === 'ended') return { text: '任务已结束 · 最后已知位置', tone: 'danger' }
-    if (e.phase === 'reconnecting') return { text: '正在重连', tone: 'muted' }
-    if (e.phase === 'inspecting') return { text: `巡检中 ${progressInfo(e)!.percent}%`, tone: 'ok' }
-    return { text: e.phase === 'completed' ? '巡检完成' : `本次任务 · ${PHASE_LABEL[e.phase]}`, tone: 'ok' }
+    if (e.phase === 'ended') return { text: `${taskStatus(e)} · 最后已知位置`, tone: 'danger' }
+    if (e.phase === 'reconnecting') return { text: taskStatus(e)!, tone: 'muted' }
+    if (e.phase === 'inspecting' || e.phase === 'completed') return { text: taskStatus(e)!, tone: 'ok' }
+    return { text: `本次任务 · ${taskStatus(e)}`, tone: 'ok' }
   }
   const { minBattery } = s.analysis
   const v = checkDevice(d, minBattery)
   const why = v.code === 'offline' ? '离线' : belowLabel(d, minBattery)
   if (s.draft?.deviceId === d.id)
-    return v.eligible ? { text: '本次任务 · 符合条件', tone: 'muted' } : { text: `本次任务 · 不能执行：${why}`, tone: v.code === 'offline' ? 'muted' : 'warn' }
+    return v.eligible ? { text: '本次任务 · 符合条件', tone: 'muted' } : { text: `本次任务 · 不能执行：${why}`, tone: 'warn' }
   if (v.eligible) return { text: '符合条件', tone: 'muted' }
   return v.code === 'offline' ? null : { text: why, tone: 'muted' } // "offline" is already on the label
 }

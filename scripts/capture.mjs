@@ -1,6 +1,6 @@
 // Capture every task state at a fixed size, so versions can be compared.
 // Drives the installed Chrome over its debugging protocol; needs Node 22, no packages.
-// PART: plan (01-09), recover (10-15), end (16-17) or notes (18). Run them in parallel; each takes under a minute.
+// PART: plan (01-09), recover (10-15), end (16-17) notes (18) or prompts (19-22). Run them in parallel; each takes under a minute.
 // Usage: [PART=plan] [SIZE=1440x900] node scripts/capture.mjs <output-dir> [url]
 import { spawn } from 'node:child_process'
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
@@ -81,7 +81,7 @@ const parts = {
     await click('button', '移除设备B', 200)
     await click('button', '关闭详情', 200)
     await click('button', '回到全局视图')
-    await click('section button', '帮我查看', 2000)
+    await click('section button', '推荐', 2000)
     await shot('03-screened-waiting-for-time')
     await click('section button', '立即', 2400)
     await shot('04-preview-zigzag')
@@ -101,27 +101,27 @@ const parts = {
   },
   async recover() {
     await click('[role=radio]', '途中离线', 100)
-    await click('section button', '帮我查看', 1500)
+    await click('section button', '推荐', 1500)
     await click('section button', '立即', 1800)
     await click('button', '确认下发', 0)
-    await see(PANEL, '已完成 9%')
+    await see(PANEL, '航线已飞 9%')
     await shot('10-flying-to-zone')
-    await see(PANEL, '已完成 45%')
+    await see(PANEL, '航线已飞 45%')
     await shot('11-patrolling')
     await see('button', '尝试重连')
     await wait(700)
     await shot('12-link-lost')
     await click('button', '尝试重连', 900)
     await shot('13-reconnecting')
-    await see(PANEL, '已完成 70%')
+    await see(PANEL, '航线已飞 70%')
     await shot('14-resumed-from-breakpoint')
-    await see(PANEL, '已完成 100%')
+    await see(PANEL, '航线已飞 100%')
     await wait(700)
     await shot('15-completed')
   },
   async end() {
     await click('[role=radio]', '途中离线', 100)
-    await click('section button', '帮我查看', 1500)
+    await click('section button', '推荐', 1500)
     await click('section button', '10 分钟后', 1800)
     await click('button', '确认下发', 900)
     await shot('16-scheduled')
@@ -135,6 +135,26 @@ const parts = {
 parts.notes = async () => {
   await click("header button", "设计与迭代说明", 900)
   await shot("18-notes")
+}
+
+parts.prompts = async () => {
+  const restart = () => click('button', '重新开始', 500)
+  await cdp('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Shift' })
+  await run(`[...document.querySelectorAll('section button')].find((e) => e.textContent.startsWith('推荐')).focus()`)
+  const { x, y } = await run(`(() => { const r = [...document.querySelectorAll('section button')].find((e) => e.textContent.startsWith('3台')).getBoundingClientRect(); return { x: r.x + 60, y: r.y + 15 } })()`)
+  await cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y })
+  await wait(300)
+  await shot('19-prompts-focus-and-hover')
+  await click('section button', '3台设备', 1800)
+  await shot('20-prompt-device-status')
+  await restart()
+  await click('section button', '用电量超过30%', 2200)
+  await shot('21-prompt-30-percent-perimeter')
+  await restart()
+  await run(`(() => { const t = document.querySelector('textarea'); Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(t, '你好'); t.dispatchEvent(new Event('input', { bubbles: true })) })()`)
+  await wait(100)
+  await click('button', '发送', 1800)
+  await shot('22-suggestion-in-reply')
 }
 
 try {

@@ -20,3 +20,6 @@ export const ZONE: Zone = {
 }
 
 export const SAMPLE_REQUEST = '帮我查看港区3台设备的状态，把在线且电量超过50%的设备安排去巡检A区。'
+
+/** Shown before the first message. The first one is recommended. */
+export const PROMPTS = [SAMPLE_REQUEST, '3台设备现在是什么状态？', '用电量超过30%的设备，10分钟后沿边环绕巡检A区']

@@ -40,7 +40,7 @@ export function TaskCard({ taskId }: { taskId: string }) {
       </div>
 
       {issues.length > 0 && (
-        <div role="alert" className={`flex gap-2 border-b px-3.5 py-2.5 text-[13px] leading-relaxed ${issues.some((i) => i.code === 'battery_below_request') ? 'border-warn/30 bg-[#3A2C12] text-[#FFDDA3]' : 'border-line bg-[#263340]'}`}>
+        <div role="alert" className="flex gap-2 border-b border-warn/30 bg-[#3A2C12] px-3.5 py-2.5 text-[13px] leading-relaxed text-[#FFDDA3]">
           <span className="pt-0.5"><Icon d={ICONS.alert} size={14} /></span>
           <p>{issues.map((i) => i.message).join('；')}。{issues.some((i) => i.code === 'offline' || i.code === 'battery_below_request') && '请换一台设备。'}</p>
         </div>
@@ -59,7 +59,7 @@ export function TaskCard({ taskId }: { taskId: string }) {
           </div>
         ))}
       </dl>
-      <p className="border-b border-line px-3.5 pb-2.5 pt-1.5 text-xs text-muted">航线长度和预计用时不含返程</p>
+      <div className="border-b border-line px-3.5 pb-2.5 pt-1.5 text-xs text-muted">{route && '航线长度和预计用时不含返程'}</div>
 
       <div className="space-y-2.5 px-3.5 py-3">
           <Field label="设备">

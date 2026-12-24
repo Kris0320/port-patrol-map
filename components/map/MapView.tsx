@@ -120,6 +120,7 @@ export function MapView({ insets, onAddContext }: { insets: Insets; onAddContext
                 device={d}
                 connection={connectionOf(state, d)}
                 tag={mapTag(state, d)}
+                assigned={state.draft?.deviceId === d.id}
                 flight={state.draft?.deviceId === d.id ? state.execution : null}
                 at={project(d.position)}
                 dimmed={dimmed(r)}
@@ -169,7 +170,14 @@ const TAG = { danger: 'bg-[#5A1E1E] text-[#FFC9C6]', ok: 'bg-[#123B2A] text-[#8F
 /** Same meaning as the dot: connection only. */
 const RING = { online: 'border-ok text-ok', offline: 'border-off border-dashed text-off', lost: 'border-danger border-dashed text-danger' }
 
-function DeviceMarker(p: { device: Device; connection: ReturnType<typeof connectionOf>; tag: ReturnType<typeof mapTag>; flight: Execution | null; at: Point; dimmed: boolean; active: boolean; pulse: number | null; onClick: () => void }) {
+/** Blue = the task uses this device. White = its details are open. Both can apply at once. */
+const outline = (assigned: boolean, active: boolean) =>
+  [assigned && ['#0E1820 2px', '#62A8FF 4.5px'], active && (assigned ? ['#E9F0F5 6.5px'] : ['#0E1820 2px', '#E9F0F5 4px'])]
+    .flatMap((x) => x || [])
+    .map((x) => { const [color, spread] = x.split(' '); return `0 0 0 ${spread} ${color}` })
+    .join(', ') || undefined
+
+function DeviceMarker(p: { device: Device; connection: ReturnType<typeof connectionOf>; tag: ReturnType<typeof mapTag>; assigned: boolean; flight: Execution | null; at: Point; dimmed: boolean; active: boolean; pulse: number | null; onClick: () => void }) {
   const { device: d } = p
   const moving = p.flight?.phase === 'transit' || p.flight?.phase === 'inspecting'
   const ring = RING[p.connection]
@@ -182,11 +190,11 @@ function DeviceMarker(p: { device: Device; connection: ReturnType<typeof connect
       <span className="relative">
         {p.pulse !== null && <span key={p.pulse} className="ping-once absolute inset-0 rounded-full border-2 border-ink" />}
         {moving && (
-          <svg className="absolute -inset-3" viewBox="-31 -31 62 62" aria-hidden>
-            <path d="M22 -7 L30 0 L22 7 Z" fill="#3FD28B" transform={`rotate(${progressInfo(p.flight!)!.heading})`} />
+          <svg className="absolute -inset-4" viewBox="-35 -35 70 70" aria-hidden>
+            <path d="M26 -7 L34 0 L26 7 Z" fill="#3FD28B" transform={`rotate(${progressInfo(p.flight!)!.heading})`} />
           </svg>
         )}
-        <span className={`flex h-[38px] w-[38px] items-center justify-center rounded-full border-[2.5px] bg-[#0E1820] text-[15px] font-bold ${ring} ${p.active ? 'ring-2 ring-ink ring-offset-2 ring-offset-[#0E1820]' : ''}`}>
+        <span className={`flex h-[38px] w-[38px] items-center justify-center rounded-full border-[2.5px] bg-[#0E1820] text-[15px] font-bold ${ring}`} style={{ boxShadow: outline(p.assigned, p.active) }}>
           {d.id}
         </span>
       </span>

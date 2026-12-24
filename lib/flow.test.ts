@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { SAMPLE_REQUEST } from '@/data/seed'
+import { PROMPTS, SAMPLE_REQUEST } from '@/data/seed'
 import type { AppState, EntityRef } from '@/types/schema'
 import { parseTime, respond } from './mock-ai'
 import { batteryLow, connectionOf, currentRoute, deviceBadge, mapTag, preflight } from './rules'
@@ -134,7 +134,7 @@ test('offline: ending records the breakpoint and keeps the device offline', () =
   const lost = execute(say(say({ ...initialState, scenario: 'offline' }, SAMPLE_REQUEST), '现在'))
   const s = reducer(lost, { type: 'endTask', now: NOW })
   assert.equal(s.execution.phase, 'ended')
-  assert.match(lastText(s), /断点记录：航点 \d+ 和航点 \d+ 之间，已完成 60%/)
+  assert.match(lastText(s), /断点记录：航点 \d+ 和航点 \d+ 之间，航线已飞 60%/)
   const t = say(s, SAMPLE_REQUEST)
   assert.equal(t.draft, null)
 })
@@ -145,7 +145,7 @@ test('a running task cannot be edited by chat', () => {
   const t = say(s, '改成沿边环绕')
   assert.equal(t.draft!.mode, 'zigzag')
   assert.equal(say(s, '取消').draft!.id, s.draft!.id)
-  assert.match(lastText(say(s, '进度怎么样')), /飞往A区，已完成 0%/)
+  assert.match(lastText(say(s, '进度怎么样')), /飞往A区，航线已飞 0%/)
 })
 
 test('battery warning follows the limit the user asked for, not a fixed level', () => {
@@ -160,4 +160,27 @@ test('battery warning follows the limit the user asked for, not a fixed level', 
   assert.equal(batteryLow(b(at30), 30), false)
   assert.equal(deviceBadge(at30, b(at30)), '符合条件')
   assert.equal(connectionOf(at50, at50.devices.find((d) => d.id === 'C')!), 'offline')
+})
+
+test('every preset prompt gets the right reply', () => {
+  const [a, b, c] = PROMPTS.map((p) => say(initialState, p))
+  assert.equal(a.draft!.deviceId, 'A')
+  assert.equal(a.draft!.startTime, null)
+  assert.match(lastText(b), /在线，电量 80%[\s\S]*在线，电量 35%[\s\S]*离线，电量最后上报 90%/)
+  assert.equal(b.draft, null)
+  assert.deepEqual(c.analysis!.verdicts.map((v) => v.eligible), [true, true, false])
+  assert.deepEqual(c.draft!.startTime, { type: 'at', ts: NOW + 600_000 })
+  assert.equal(c.draft!.mode, 'perimeter')
+  assert.ok(currentRoute(c))
+})
+
+test('asking for status "now" does not set the start time', () => {
+  assert.equal(say(say(initialState, SAMPLE_REQUEST), PROMPTS[1]).draft!.startTime, null)
+})
+
+test('top bar and map agree once the task runs', () => {
+  const done = execute(say(say(initialState, SAMPLE_REQUEST), '现在'))
+  const d = done.devices[0]
+  assert.equal(deviceBadge(done, d), '巡检完成')
+  assert.equal(mapTag(done, d)!.text, '巡检完成')
 })

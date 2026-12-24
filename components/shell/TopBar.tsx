@@ -28,7 +28,7 @@ export function TopBar({ onNotes }: { onNotes: () => void }) {
               <span className="font-medium">{d.name}</span>
               <Connection device={d} />
               <Battery device={d} />
-              {badge && <span className="rounded border border-line bg-raised px-1.5 text-xs leading-5 text-muted">{badge}</span>}
+              {badge && <span className="rounded border border-line bg-raised px-1.5 text-xs tabular-nums leading-5 text-muted">{badge}</span>}
             </button>
           )
         })}

@@ -2,12 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { ICONS, Icon } from '@/components/ui'
-import { SAMPLE_REQUEST } from '@/data/seed'
+import { PROMPTS } from '@/data/seed'
 import { refName } from '@/lib/rules'
 import { useStore } from '@/lib/store'
 import type { AppState } from '@/types/schema'
 import { Message } from './Message'
 import { MissionPanel } from './MissionPanel'
+import { PromptOption } from './PromptOption'
 
 /** Quick questions follow what is attached and what the user can already know. */
 function suggestions(s: AppState): string[] {
@@ -88,9 +89,10 @@ export function ChatPanel({ inputRef, onCollapse }: { inputRef: RefObject<HTMLTe
         {empty && (
           <div className="space-y-3">
             <p className="text-sm leading-relaxed text-muted">说出要巡检的区域和选设备的条件，我来筛选并准备任务。下发前都由你确认。</p>
-            <button onClick={() => submit(SAMPLE_REQUEST)} className="w-full rounded-xl border border-line bg-raised px-3.5 py-3 text-left text-sm leading-relaxed hover:border-faint">
-              {SAMPLE_REQUEST}
-            </button>
+            <h3 className="pt-2 text-[13px] text-muted">你可以这样问</h3>
+            <div className="space-y-2">
+              {PROMPTS.map((p, i) => <PromptOption key={p} text={p} recommended={i === 0} onSend={submit} />)}
+            </div>
             <p className="text-[13px] leading-relaxed text-muted">也可以先点地图上的设备或 A区，加入对话后再提问。</p>
           </div>
         )}
