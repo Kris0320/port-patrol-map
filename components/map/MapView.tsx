@@ -151,7 +151,8 @@ export function MapView({ insets: panels, onAddContext, narrow, sheet }: Props) 
     <div
       ref={ref}
       className="absolute inset-0 cursor-grab touch-none select-none overflow-hidden active:cursor-grabbing"
-      onClick={(e) => { if (e.target instanceof SVGElement && !e.target.closest('[data-hit]')) dispatch({ type: 'select', target: null }) }}
+      // A click on the bare map closes the details. Icons inside buttons are SVG too, and they are not the bare map.
+      onClick={(e) => { if (e.target instanceof SVGElement && !e.target.closest('[data-hit], button')) dispatch({ type: 'select', target: null }) }}
     >
       {cam && (
         <>
@@ -263,28 +264,29 @@ export function MapView({ insets: panels, onAddContext, narrow, sheet }: Props) 
   )
 }
 
-const TAG = { danger: 'rounded bg-dangerTint text-dangerInk', ok: 'rounded bg-okTint text-okInk', warn: 'rounded bg-warnTint text-warnInk', muted: STYLE.tag }
+/** `fit` is a plain dark tag with green words, so a device that fits does not look like a task in progress. */
+const TAG = { fit: 'rounded bg-field text-ok', danger: 'rounded bg-dangerTint text-dangerInk', ok: 'rounded bg-okTint text-okInk', warn: 'rounded bg-warnTint text-warnInk', muted: STYLE.tag }
 
-/** Blue = the task uses this device. White = its details are open. Both can apply at once. */
+const TASK = '本次任务'
+
+/** Blue ring = the task uses this device. A dark edge keeps the circle apart from the map. */
 const outline = (assigned: boolean, active: boolean) =>
-  [assigned && [`${COLORS.label} 2px`, `${COLORS.zone} 4.5px`], active && (assigned ? [`${COLORS.ink} 6.5px`] : [`${COLORS.label} 2px`, `${COLORS.ink} 4px`])]
-    .flatMap((x) => x || [])
-    .map((x) => { const [color, spread] = x.split(' '); return `0 0 0 ${spread} ${color}` })
-    .join(', ') || undefined
+  assigned ? `0 0 0 2px ${COLORS.label}, 0 0 0 4.5px ${COLORS.zone}` : active ? `0 0 0 2px ${COLORS.label}` : undefined
 
 function DeviceMarker(p: { device: Device; connection: ReturnType<typeof connectionOf>; tag: ReturnType<typeof mapTag>; assigned: boolean; flight: Execution | null; at: Point; label: Rect; dimmed: boolean; active: boolean; crowded: boolean; /** Room for the short result under the label. Phones show it only for the task that runs or the device being looked at. */ tagged: boolean; pulse: number | null; onClick: () => void }) {
   const { device: d } = p
   const moving = p.flight?.phase === 'transit' || p.flight?.phase === 'inspecting'
   const plain = p.crowded && !p.active
   const shown = p.tagged || moving || p.active || (p.assigned && p.flight?.phase !== 'idle')
-  const tag = p.tag && shown ? { ...p.tag, text: p.crowded || moving ? p.tag.text.replace('本次任务 · ', '') : p.tag.text } : null
+  const tag = p.tag && shown ? { ...p.tag, text: moving || (p.crowded && p.tag.tone !== 'fit') ? p.tag.text.replace('本次任务 · ', '') : p.tag.text } : null
   const ring = (p.dimmed ? RING_DIM : RING)[p.connection]
   return (
     <button
       data-device={d.id}
       onClick={p.onClick}
-      style={{ transform: `translate(${p.at.x}px, ${p.at.y}px) translate(-50%, -19px)` }}
-      className="absolute left-0 top-0"
+      style={{ transform: `translate(${p.at.x}px, ${p.at.y}px) translate(-50%, -19px)`, outlineOffset: p.assigned ? 6.5 : 4 }}
+      // Keyboard focus: a white circle outside the blue ring, so the two are never mistaken for each other.
+      className="absolute left-0 top-0 rounded-full focus-visible:outline-ink"
     >
       <span className="relative block">
         {p.pulse !== null && <span key={p.pulse} className="ping-once absolute inset-0 rounded-full border-2 border-ink" />}
@@ -293,8 +295,11 @@ function DeviceMarker(p: { device: Device; connection: ReturnType<typeof connect
             <path d="M26 -7 L34 0 L26 7 Z" fill={COLORS.ok} transform={`rotate(${progressInfo(p.flight!)!.heading})`} />
           </svg>
         )}
-        <span className={`flex h-[38px] w-[38px] items-center justify-center rounded-full border-[2.5px] bg-label ${ring}`} style={{ boxShadow: outline(p.assigned, p.active) }}>
-          <Icon d={ICONS.device} size={20} stroke={1.4} />
+        <span className={`flex h-[38px] w-[38px] items-center justify-center rounded-full border-[2.5px] ${p.active && p.connection === 'online' ? 'border-ink bg-ink text-label' : `bg-label ${ring}`}`} style={{ boxShadow: outline(p.assigned, p.active) }}>
+          {/* Being looked at: dark icon on white. The dashed ring stays on dark, where it can be seen. */}
+          {p.active && p.connection !== 'online'
+            ? <span className="flex h-[29px] w-[29px] items-center justify-center rounded-full bg-ink text-label"><Icon d={ICONS.device} size={18} stroke={1.5} /></span>
+            : <Icon d={ICONS.device} size={20} stroke={1.4} />}
         </span>
       </span>
       {/* One label only while flying, so it covers as little of the route as possible. */}
@@ -304,7 +309,10 @@ function DeviceMarker(p: { device: Device; connection: ReturnType<typeof connect
           {!plain && <Connection device={d} />}
           <Battery device={d} short={p.crowded} />
         </span>}
-        {tag && <span className={`whitespace-nowrap px-2 py-1 text-xs font-medium ${TAG[tag.tone]}`}>{moving && `${d.name} `}{tag.text}</span>}
+        {tag && <span className={`whitespace-nowrap px-2 py-1 text-xs font-medium ${TAG[tag.tone]}`}>{moving && `${d.name} `}
+          {/* Same blue as the ring, so the ring has a name. */}
+          {tag.tone === 'fit' && tag.text.startsWith(TASK) ? <><span className="text-zone">{TASK}</span><span className="text-muted"> · </span>{tag.text.slice(TASK.length + 3)}</> : tag.text}
+        </span>}
       </span>
     </button>
   )

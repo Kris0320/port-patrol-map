@@ -112,7 +112,7 @@ function route(text: string, context: EntityRef[], s: AppState, now: number): AI
     const intro: Segment[] =
       eligible.length === 1
         ? [pickRef, ' 符合条件，可以去巡检 ', ZONE_REF, '。']
-        : [...listDevices(eligible.map((d) => ({ kind: 'device', id: d.id }))), ' 都符合条件。一次安排一台，先选电量更高的 ', pickRef, '，可以在任务卡里换。']
+        : [...listDevices(eligible.map((d) => ({ kind: 'device', id: d.id }))), ' 都符合条件。目前一次只能安排一台，先选了电量更高的 ', pickRef, '，可以在任务卡里换成 ', ...listDevices(eligible.filter((d) => d !== pick).map((d) => ({ kind: 'device', id: d.id }))), '。']
     const screened = readMode(text, null).note
     return {
       analysis,

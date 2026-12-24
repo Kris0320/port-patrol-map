@@ -144,7 +144,7 @@ export function emphasised(s: AppState): EntityRef[] {
 }
 
 /** Short result for the map label. `task` marks the device the current task would use. */
-export function mapTag(s: AppState, d: Device): { text: string; tone: 'ok' | 'warn' | 'danger' | 'muted' } | null {
+export function mapTag(s: AppState, d: Device): { text: string; tone: 'ok' | 'fit' | 'warn' | 'danger' | 'muted' } | null {
   if (!s.analysis) return null
   if (s.draft?.deviceId === d.id && s.execution.phase !== 'idle') {
     const e = s.execution
@@ -158,8 +158,8 @@ export function mapTag(s: AppState, d: Device): { text: string; tone: 'ok' | 'wa
   const v = checkDevice(d, minBattery)
   const why = v.code === 'offline' ? '离线' : belowLabel(d, minBattery)
   if (s.draft?.deviceId === d.id)
-    return v.eligible ? { text: '本次任务 · 符合条件', tone: 'ok' } : { text: `本次任务 · 不能执行：${why}`, tone: 'warn' }
-  if (v.eligible) return { text: '符合条件', tone: 'ok' }
+    return v.eligible ? { text: '本次任务 · 符合条件', tone: 'fit' } : { text: `本次任务 · 不能执行：${why}`, tone: 'warn' }
+  if (v.eligible) return { text: '符合条件', tone: 'fit' }
   return v.code === 'offline' ? null : { text: why, tone: 'muted' } // "offline" is already on the label
 }
 

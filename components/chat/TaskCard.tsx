@@ -60,16 +60,16 @@ export function TaskCard({ taskId }: { taskId: string }) {
       <div className="border-b border-line px-3.5 pb-2.5 pt-1.5 text-xs text-muted">{route && '航线长度和预计用时不含返程'}</div>
 
       <div className="space-y-2.5 px-3.5 py-3">
-          <Field label="设备">
+          <Field label="执行设备">
             <Segmented
-              label="设备"
+              label="执行设备"
               value={draft.deviceId}
               options={state.devices.map((d) => ({ value: d.id, label: d.name }))}
               onChange={(deviceId) => dispatch({ type: 'patchDraft', patch: { deviceId } })}
             />
             {device.batterySource === 'last_reported' && <p className="mt-1 text-xs text-muted">电量为{batteryLabel(device)}</p>}
           </Field>
-          <Field label="区域"><p className="pt-1.5 text-[13px]"><EntityChip target={{ kind: 'zone', id: draft.zoneId }} /></p></Field>
+          <Field label="巡检区域"><p className="pt-1.5 text-[13px]"><EntityChip target={{ kind: 'zone', id: draft.zoneId }} /></p></Field>
           <Field label="开始时间">
             <TimePicker value={draft.startTime} onPick={(startTime) => dispatch({ type: 'patchDraft', patch: { startTime } })} />
             {draft.startTime?.type === 'at' && <p className="mt-1 text-xs tabular-nums text-muted">{formatStartDate(draft.startTime, now)}</p>}

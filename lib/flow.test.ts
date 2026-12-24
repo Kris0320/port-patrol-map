@@ -231,9 +231,13 @@ test('battery warning follows the limit the user asked for, not a fixed level', 
   assert.equal(mapTag(at50, b(at50))!.text, '低于 50%')
   // Green says "this one fits"; a device that does not fit stays gray.
   assert.equal(mapTag(at50, b(at50))!.tone, 'muted')
-  assert.equal(mapTag(at50, at50.devices[0])!.tone, 'ok')
+  assert.equal(mapTag(at50, at50.devices[0])!.tone, 'fit')
   const at30 = say(initialState, SAMPLE_REQUEST.replace('50%', '30%'))
   assert.equal(at30.analysis!.minBattery, 30)
+  // Two devices fit: the reply says why only one is used, and names the other.
+  const last = at30.messages[at30.messages.length - 1]
+  const reply = last.role === 'ai' ? last.reply.segments.map((x) => (typeof x === 'string' ? x : x.id)).join('') : ''
+  assert.match(reply, /A、B 都符合条件。目前一次只能安排一台，先选了电量更高的 A，可以在任务卡里换成 B。/)
   assert.equal(batteryLow(b(at30), 30), false)
   assert.equal(mapTag(at30, b(at30))!.text, '符合条件')
   assert.equal(connectionOf(at50, at50.devices.find((d) => d.id === 'C')!), 'offline')

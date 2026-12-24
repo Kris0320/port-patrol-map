@@ -35,7 +35,9 @@ test('text is at least 4.5:1', () => {
     ]),
     ['chosen demo option', C.ink, C.segment],
     ['other demo option', C.muted, C.field],
-    ['eligible and progress tag', C.okInk, C.okTint],
+    ['progress tag', C.okInk, C.okTint],
+    ['eligible tag', C.ok, C.field],
+    ['this task tag', C.zone, C.field],
     ['eligible in the screening result', C.ok, C.raised],
     ['blocked tag and banner', C.warnInk, C.warnTint],
     ['danger tag', C.dangerInk, C.dangerTint],
@@ -80,6 +82,9 @@ test('selected state, input edges and device circles are at least 3:1', () => {
     ['online circle', C.soft, C.label],
     ['online circle, dimmed', blend(C.soft, C.label, 0.6), C.label],
     ['lost circle', C.danger, C.label],
+    ['icon of the device being looked at', C.label, C.ink],
+    ['device being looked at, on land', C.ink, PORT.land],
+    ['device being looked at, on water', C.ink, PORT.water],
     ['offline circle, dimmed', blend(C.off, C.label, 0.7), C.label],
   ], 3)
 })
