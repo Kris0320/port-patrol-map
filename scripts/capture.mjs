@@ -1,6 +1,6 @@
 // Capture every task state at a fixed size, so versions can be compared.
 // Drives the installed Chrome over its debugging protocol; needs Node 22, no packages.
-// PART: plan (01-09), recover (10-15), end (16-17) notes (18), prompts (19-22, 27-28) or reassign (23-26). Run them in parallel; each takes under a minute.
+// PART: plan (01-09), recover (10-15), end (16-17) notes (18, 29), prompts (19-22, 27-28) or reassign (23-26). Run them in parallel; each takes under a minute.
 // Usage: [PART=plan] [SIZE=1440x900] node scripts/capture.mjs <output-dir> [url]
 import { spawn } from 'node:child_process'
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
@@ -72,7 +72,7 @@ const shot = async (name) => {
   const crowded = await run(`(() => { const [a, b, c] = [...document.querySelector('header').children].map((e) => e.getBoundingClientRect()); const last = document.querySelector('header nav').lastElementChild.getBoundingClientRect(); return Math.min(b.left - a.right, c.left - last.right) < 24 })()`)
   if (crowded) errors.push(`${name}: top bar groups are too close`)
   if (spare < 15) errors.push(`${name}: top bar overflows (${spare}px left)`)
-  if (gap < 12) errors.push(`${name}: chat end is cut off (gap ${gap}px)`)
+  if (gap < 12 && (await run(`!!document.querySelector('[aria-live=polite]').offsetParent`))) errors.push(`${name}: chat end is cut off (gap ${gap}px)`)
   const { data } = await cdp('Page.captureScreenshot', { format: 'webp', quality: 82 })
   await writeFile(join(out, `${name}.webp`), Buffer.from(data, 'base64'))
   console.log(name, `gap ${gap}px`)
@@ -141,6 +141,11 @@ const parts = {
 parts.notes = async () => {
   await click("header button", "设计与迭代说明", 900)
   await shot("18-notes")
+  await click('button', '关闭说明', 400)
+  await click('button', '收起对话', 900)
+  await shot('29-chat-collapsed')
+  await click('button', '巡检助手', 300)
+  if (!(await run(`document.querySelector('[aria-label=巡检助手]').getBoundingClientRect().width > 0`))) errors.push('chat did not reopen')
 }
 
 parts.prompts = async () => {

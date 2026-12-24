@@ -36,7 +36,7 @@ export function TimePicker({ value, onPick }: { value: StartTime | null; onPick:
           onChange={(e) => setDraft(e.target.value)}
           onBlur={() => value && commit()}
           onKeyDown={(e) => e.key === 'Enter' && commit()}
-          className={`${base} w-[96px] tabular-nums ${value?.type === 'at' && !draft ? on : `${off} bg-transparent`}`}
+          className={`${base} w-[96px] tabular-nums ${value?.type === 'at' && !draft ? on : off}`}
         />
         {draft && draft !== shown && (
           <button className={`${base} ${STYLE.primary}`} onMouseDown={(e) => e.preventDefault()} onClick={commit}>

@@ -6,8 +6,8 @@ export const COLORS = {
   raised: '#27282B',
   field: '#151617',
   label: '#17181A',
-  line: '#3A3C40', // dividers and card outlines only, never the edge of a control
-  edge: '#85888D', // outline of inputs and secondary buttons
+  line: '#3A3C40', // dividers and card outlines only
+  edge: '#85888D', // outline of the message input
 
   // Text
   ink: '#F0F0F0',
@@ -27,7 +27,7 @@ export const COLORS = {
 
   bubble: '#303236', // user message, darker than any button
   segment: '#62656B', // chosen demo option, on a `field` track
-  tag: '#37393D', // neutral status tag
+  tag: '#37393D', // logo tile
 
   // Status: one meaning each
   ok: '#3FD28B',
@@ -42,6 +42,9 @@ export const COLORS = {
   dangerInk: '#FFC9C6',
   dangerPanel: '#2B1719',
 } as const
+
+/** Secondary buttons: a thin layer of ink over whatever is behind them, so they lift off any surface by the same amount. */
+export const LIFT = { rest: 0.08, hover: 0.15, edge: 0.1 }
 
 /** Schematic port: neutral land, deep blue water. Quiet on purpose; only the place names have to be readable. */
 export const PORT = {

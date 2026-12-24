@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import test from 'node:test'
-import { COLORS as C, PORT, blend, contrast } from './colors'
+import { COLORS as C, LIFT, PORT, blend, contrast } from './colors'
 
 type Pair = [name: string, a: string, b: string]
 const check = (pairs: Pair[], min: number) => {
@@ -27,7 +27,12 @@ test('text is at least 4.5:1', () => {
     ['selected option', C.selectedInk, C.selected],
     ['user message', C.ink, C.bubble],
     ['user message context', C.soft, C.bubble],
-    ['neutral tag', C.soft, C.tag],
+    ['neutral tag', C.soft, C.field],
+    ...[C.panel, C.raised, C.label].flatMap((bg): Pair[] => [
+      [`secondary button on ${bg}`, C.ink, blend(C.ink, bg, LIFT.rest)],
+      [`secondary button hover on ${bg}`, C.ink, blend(C.ink, bg, LIFT.hover)],
+      [`muted arrow in a prompt on ${bg}`, C.muted, blend(C.ink, bg, LIFT.rest)],
+    ]),
     ['chosen demo option', C.ink, C.segment],
     ['other demo option', C.muted, C.field],
     ['ok tag', C.okInk, C.okTint],
@@ -54,7 +59,6 @@ test('selected state, input edges and device circles are at least 3:1', () => {
     ['selected outline on its fill', C.zone, C.selected],
     ['input edge outside', C.edge, C.panel],
     ['input edge inside', C.edge, C.field],
-    ['control edge on card', C.edge, C.raised],
     ['chosen demo option on its track', C.segment, C.field],
     ['task outline on land', C.zone, PORT.land],
     ['online circle, dimmed', blend(C.ok, C.label, 0.6), C.label],

@@ -13,7 +13,8 @@ export const ICONS = {
   plus: 'M8 3v10M3 8h10',
   minus: 'M3 8h10',
   fit: 'M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10',
-  collapse: 'M6 3l5 5-5 5',
+  // A window with a side panel on the right.
+  panel: 'M3.8 2.8h8.4a2 2 0 0 1 2 2v6.4a2 2 0 0 1-2 2H3.8a2 2 0 0 1-2-2V4.8a2 2 0 0 1 2-2zM10.2 2.8v10.4',
   chat: 'M2.5 3.5h11v7.5H7l-3 2.5V11H2.5z',
   send: 'M8 13V3.5M3.8 7.5L8 3.3l4.2 4.2',
   reset: 'M3 8a5 5 0 1 0 1.6-3.7M3 2.5v2.8h2.8',

@@ -85,7 +85,7 @@ export function ChatPanel({ inputRef, onCollapse }: { inputRef: RefObject<HTMLTe
           </button>
         )}
         <button aria-label="收起对话" title="收起对话" onClick={onCollapse} className="rounded-lg p-2 text-muted hover:bg-raised hover:text-ink">
-          <Icon d={ICONS.collapse} size={14} />
+          <Icon d={ICONS.panel} />
         </button>
       </header>
 
