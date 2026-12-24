@@ -14,7 +14,7 @@ export function TopBar({ onNotes }: { onNotes: () => void }) {
     <header className="absolute inset-x-0 top-0 z-20 flex h-16 items-center gap-6 border-b border-line bg-panel px-4 max-md:justify-between md:max-[999px]:gap-3 min-[1200px]:gap-8 min-[1440px]:gap-10">
       <div className="flex items-center gap-2.5">
         {/* The logo: the only light tile, so it does not look like a function. app/icon.svg is the same drawing, in colors that follow the browser. */}
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-ink text-panel"><Icon d={ICONS.map} size={23} stroke={2} /></span>
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-ink text-panel md:h-7 md:w-7 md:rounded-[7px] md:[&>svg]:h-5 md:[&>svg]:w-5"><Icon d={ICONS.map} size={23} stroke={2} /></span>
         {/* Phones have no device row, so they get the counts instead. The two lines match the height of the 32px logo. */}
         <div className="flex flex-col whitespace-nowrap">
           <h1 className="text-base font-bold leading-5">港区设备态势</h1>
@@ -30,7 +30,7 @@ export function TopBar({ onNotes }: { onNotes: () => void }) {
               onClick={() => dispatch({ type: 'focus', target: { kind: 'device', id: d.id } })}
               className="flex h-10 items-center gap-1.5 whitespace-nowrap rounded-lg px-1.5 text-[13px] hover:bg-raised max-[999px]:px-1 min-[1200px]:gap-2 min-[1200px]:px-2"
             >
-              <span aria-hidden className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 bg-label text-xs font-bold ${RING[connectionOf(state, d)]}`}>
+              <span aria-hidden className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 bg-label text-[11.5px] font-bold ${RING[connectionOf(state, d)]}`}>
                 {d.id}
               </span>
               {/* Portrait tablets: the letter in the circle is enough to see, the name stays for screen readers. */}
