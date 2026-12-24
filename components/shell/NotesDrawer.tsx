@@ -7,6 +7,22 @@ import { NOTES, NOTES_INTRO, type NoteBlock } from '@/content/design-notes'
 function Block({ block: b }: { block: NoteBlock }) {
   if (b.kind === 'list')
     return <ul className="list-disc space-y-1.5 pl-5 marker:text-faint">{b.items.map((i) => <li key={i}>{i}</li>)}</ul>
+  if (b.kind === 'table')
+    return (
+      <table className="w-full border-collapse text-left text-[13px] leading-relaxed">
+        <thead>
+          <tr className="border-b border-line text-muted">{b.head.map((h) => <th key={h} scope="col" className="whitespace-nowrap py-2 pr-4 font-medium last:pr-0">{h}</th>)}</tr>
+        </thead>
+        <tbody>
+          {b.rows.map(([first, ...rest]) => (
+            <tr key={first} className="border-b border-line align-top">
+              <th scope="row" className="whitespace-nowrap py-2 pr-4 font-medium text-ink">{first}</th>
+              {rest.map((c) => <td key={c} className="py-2 pr-4 last:pr-0">{c}</td>)}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    )
   if (b.kind === 'compare')
     return (
       <figure>

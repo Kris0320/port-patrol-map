@@ -3,6 +3,7 @@ import { NOTES, NOTES_INTRO, type NoteBlock } from '../content/design-notes'
 
 const block = (b: NoteBlock): string => {
   if (b.kind === 'list') return b.items.map((i) => `- ${i}`).join('\n')
+  if (b.kind === 'table') return [b.head, b.head.map(() => '---'), ...b.rows].map((r) => `| ${r.join(' | ')} |`).join('\n')
   if (b.kind === 'compare')
     return `**${b.caption}**\n\n| 修改前 | 修改后 |\n|---|---|\n| ![修改前](public/notes/${b.before}) | ![修改后](public/notes/${b.after}) |`
   return /^\d\. /.test(b.text) ? `### ${b.text}` : b.text
