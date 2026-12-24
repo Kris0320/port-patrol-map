@@ -48,7 +48,7 @@ export function NotesDrawer({ open, onClose }: { open: boolean; onClose: () => v
             <Icon d={ICONS.close} />
           </button>
         </header>
-        <div className="thin-scroll flex-1 space-y-8 overflow-y-auto px-6 py-6 text-sm leading-[1.8] text-[#C7D3DC]">
+        <div className="thin-scroll flex-1 space-y-8 overflow-y-auto px-6 py-6 text-sm leading-[1.8] text-soft">
           <p className="text-[15px] text-ink">{NOTES_INTRO}</p>
           {NOTES.map((s) => (
             <section key={s.title} className="space-y-3">

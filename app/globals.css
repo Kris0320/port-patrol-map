@@ -6,19 +6,19 @@ html,
 body {
   height: 100%;
   overflow: hidden;
-  background: #0a141d;
-  color: #e9f0f5;
+  background: theme('colors.sea');
+  color: theme('colors.ink');
   color-scheme: dark;
 }
 
 :focus-visible {
-  outline: 2px solid #62a8ff;
+  outline: 2px solid theme('colors.zone');
   outline-offset: 2px;
 }
 
 .surface {
-  background: #111a23;
-  border: 1px solid #2c3b49;
+  background: theme('colors.panel');
+  border: 1px solid theme('colors.line');
   box-shadow: 0 8px 28px rgb(0 0 0 / 0.35);
 }
 
@@ -37,7 +37,7 @@ body {
   *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
 }
 
-.thin-scroll { scrollbar-width: thin; scrollbar-color: #2c3b49 transparent; }
+.thin-scroll { scrollbar-width: thin; scrollbar-color: theme('colors.line') transparent; }
 
 @keyframes slide-in { from { transform: translateX(24px); opacity: 0; } }
 .drawer[open] { animation: slide-in 220ms ease-out; }

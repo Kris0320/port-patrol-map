@@ -1,12 +1,13 @@
 'use client'
 
 import { useState } from 'react'
+import { STYLE } from '@/components/styles'
 import { clock, startAt, startIn } from '@/lib/rules'
 import type { StartTime } from '@/types/schema'
 
-const base = 'h-9 rounded-lg border px-2.5 text-[13px] transition-colors'
-const off = 'border-line text-ink hover:border-faint'
-const on = 'border-zone bg-[#1B3654] text-[#CFE4FF]'
+const base = 'h-9 rounded-lg px-2.5 text-[13px] transition-colors'
+const off = STYLE.secondary
+const on = STYLE.selected
 
 export function TimePicker({ value, onPick }: { value: StartTime | null; onPick: (t: StartTime, label: string) => void }) {
   const [draft, setDraft] = useState('')
@@ -35,10 +36,10 @@ export function TimePicker({ value, onPick }: { value: StartTime | null; onPick:
           onChange={(e) => setDraft(e.target.value)}
           onBlur={() => value && commit()}
           onKeyDown={(e) => e.key === 'Enter' && commit()}
-          className={`${base} w-[96px] bg-transparent tabular-nums ${value?.type === 'at' && !draft ? on : off}`}
+          className={`${base} w-[96px] tabular-nums ${value?.type === 'at' && !draft ? on : `${off} bg-transparent`}`}
         />
         {draft && draft !== shown && (
-          <button className={`${base} border-action bg-action text-white`} onMouseDown={(e) => e.preventDefault()} onClick={commit}>
+          <button className={`${base} ${STYLE.primary}`} onMouseDown={(e) => e.preventDefault()} onClick={commit}>
             确定
           </button>
         )}

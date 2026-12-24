@@ -1,4 +1,5 @@
 import { memo } from 'react'
+import { PORT } from '@/lib/colors'
 
 const BLOCK = { w: 88, h: 22 }
 
@@ -12,16 +13,16 @@ function yard(x0: number, y0: number, cols: number, groups: number) {
   return out
 }
 const BLOCKS = [...yard(120, 226, 3, 3), ...yard(764, 226, 5, 3)]
-const SHADES = ['#24333F', '#283946', '#202E39']
-const ROAD = '#212E3A'
-const TEXT = { fill: '#74879A', fontSize: 15, letterSpacing: 2, textAnchor: 'middle' as const }
+const SHADES = PORT.blocks
+const ROAD = PORT.road
+const TEXT = { fill: PORT.name, fontSize: 15, letterSpacing: 2, textAnchor: 'middle' as const }
 
 /** Faint filler for the surroundings, so tall or wide windows never show an empty edge. */
 const Surroundings = () => (
   <>
     <defs>
       <pattern id="yards" width="372" height="312" patternUnits="userSpaceOnUse" x="-6" y="-182">
-        <rect width="372" height="312" fill="#18232D" />
+        <rect width="372" height="312" fill={PORT.land} />
         <rect width="372" height="30" fill={ROAD} />
         <rect x="336" width="30" height="312" fill={ROAD} />
         {yard(14, 62, 3, 2).map((b) => (
@@ -39,9 +40,9 @@ const Surroundings = () => (
 
 const Ship = ({ x, y, h }: { x: number; y: number; h: number }) => (
   <g>
-    <path d={`M${x} ${y} h46 v${h - 34} l-23 34 l-23 -34 z`} fill="#1C2A36" stroke="#3A4D5D" />
+    <path d={`M${x} ${y} h46 v${h - 34} l-23 34 l-23 -34 z`} fill={PORT.ship} stroke={PORT.shipEdge} />
     {Array.from({ length: Math.floor((h - 60) / 22) }, (_, i) => (
-      <rect key={i} x={x + 7} y={y + 10 + i * 22} width="32" height="16" fill="#2A3B49" />
+      <rect key={i} x={x + 7} y={y + 10 + i * 22} width="32" height="16" fill={PORT.cargo} />
     ))}
   </g>
 )
@@ -50,11 +51,11 @@ const Ship = ({ x, y, h }: { x: number; y: number; h: number }) => (
 export const BaseMap = memo(function BaseMap() {
   return (
     <g>
-      <rect x="-4000" y="-4000" width="9600" height="9000" fill="#0A1C2E" />
+      <rect x="-4000" y="-4000" width="9600" height="9000" fill={PORT.water} />
       {[720, 790, 860, 930, 1000, 1070].map((y) => (
-        <path key={y} d={`M-4000 ${y} H5600`} stroke="#10273D" strokeWidth="2" />
+        <path key={y} d={`M-4000 ${y} H5600`} stroke={PORT.wave} strokeWidth="2" />
       ))}
-      <path d="M-4000 -4000 H5600 V660 H1190 V880 H1070 V660 H350 V880 H230 V660 H-4000 Z" fill="#18232D" stroke="#46607A" strokeWidth="3" />
+      <path d="M-4000 -4000 H5600 V660 H1190 V880 H1070 V660 H350 V880 H230 V660 H-4000 Z" fill={PORT.land} stroke={PORT.shore} strokeWidth="3" />
       <Surroundings />
       <g fill={ROAD}>
         <rect x="-4000" y="130" width="9600" height="38" />
@@ -65,13 +66,13 @@ export const BaseMap = memo(function BaseMap() {
         <rect x="272" y="570" width="36" height="300" />
         <rect x="1112" y="570" width="36" height="300" />
       </g>
-      <g stroke="#34475A" strokeWidth="1.5" strokeDasharray="12 12">
+      <g stroke={PORT.lane} strokeWidth="1.5" strokeDasharray="12 12">
         <path d="M-4000 149 H5600 M-4000 553 H5600" />
       </g>
       {BLOCKS.map((b) => (
         <rect key={`${b.x}-${b.y}`} x={b.x} y={b.y} width={BLOCK.w} height={BLOCK.h} rx="1.5" fill={SHADES[b.shade]} />
       ))}
-      <g fill="#22303C" stroke="#33475A">
+      <g fill={PORT.building} stroke={PORT.buildingEdge}>
         <rect x="506" y="280" width="162" height="84" rx="2" />
         <rect x="506" y="384" width="162" height="112" rx="2" />
         <path d="M506 322 H668 M506 440 H668" />
@@ -79,7 +80,7 @@ export const BaseMap = memo(function BaseMap() {
         <rect x="1360" y="376" width="150" height="110" rx="2" />
       </g>
       {/* Quay cranes */}
-      <g stroke="#4A6074" strokeWidth="3" fill="none">
+      <g stroke={PORT.crane} strokeWidth="3" fill="none">
         {[500, 610, 720, 830, 940].map((x) => (
           <path key={x} d={`M${x} 616 h34 v26 h-34 z M${x + 17} 642 v54`} />
         ))}
@@ -92,7 +93,7 @@ export const BaseMap = memo(function BaseMap() {
         <text x="640" y="604">码头前沿</text>
         <text x="190" y="800">1号泊位</text>
         <text x="1258" y="830">2号泊位</text>
-        <text x="700" y="800" fill="#5F7F9C">港池</text>
+        <text x="700" y="800" fill={PORT.waterName}>港池</text>
       </g>
     </g>
   )

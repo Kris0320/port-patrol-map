@@ -62,10 +62,12 @@ const see = async (selector, text) => {
 const PANEL = '[aria-label="任务执行状态"]'
 const shot = async (name) => {
   // The newest message or button must be fully visible with some space below it.
-  const gap = await run(`(() => {
+  const measure = () => run(`(() => {
     const box = document.querySelector('[aria-live=polite]')
     return Math.round(box.getBoundingClientRect().bottom - box.firstElementChild.lastElementChild.getBoundingClientRect().bottom)
   })()`)
+  let gap = await measure()
+  for (let i = 0; i < 20 && gap < 12; i++) { await wait(100); gap = await measure() } // smooth scroll may still be running
   if (gap < 12) errors.push(`${name}: chat end is cut off (gap ${gap}px)`)
   const { data } = await cdp('Page.captureScreenshot', { format: 'webp', quality: 82 })
   await writeFile(join(out, `${name}.webp`), Buffer.from(data, 'base64'))
@@ -81,7 +83,7 @@ const parts = {
     await click('button', '移除设备B', 200)
     await click('button', '关闭详情', 200)
     await click('button', '回到全局视图')
-    await click('section button', '推荐', 2000)
+    await click('section button', '帮我查看', 2000)
     await shot('03-screened-waiting-for-time')
     await click('section button', '立即', 2400)
     await shot('04-preview-zigzag')
@@ -101,7 +103,7 @@ const parts = {
   },
   async recover() {
     await click('[role=radio]', '途中离线', 100)
-    await click('section button', '推荐', 1500)
+    await click('section button', '帮我查看', 1500)
     await click('section button', '立即', 1800)
     await click('button', '确认下发', 0)
     await see(PANEL, '航线已飞 9%')
@@ -121,7 +123,7 @@ const parts = {
   },
   async end() {
     await click('[role=radio]', '途中离线', 100)
-    await click('section button', '推荐', 1500)
+    await click('section button', '帮我查看', 1500)
     await click('section button', '10 分钟后', 1800)
     await click('button', '确认下发', 900)
     await shot('16-scheduled')
@@ -140,7 +142,7 @@ parts.notes = async () => {
 parts.prompts = async () => {
   const restart = () => click('button', '重新开始', 500)
   await cdp('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Shift' })
-  await run(`[...document.querySelectorAll('section button')].find((e) => e.textContent.startsWith('推荐')).focus()`)
+  await run(`[...document.querySelectorAll('section button')].find((e) => e.textContent.startsWith('帮我查看')).focus()`)
   const { x, y } = await run(`(() => { const r = [...document.querySelectorAll('section button')].find((e) => e.textContent.startsWith('3台')).getBoundingClientRect(); return { x: r.x + 60, y: r.y + 15 } })()`)
   await cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y })
   await wait(300)

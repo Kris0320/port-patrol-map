@@ -1,6 +1,7 @@
 'use client'
 
 import { Battery, Connection } from '@/components/device'
+import { STYLE } from '@/components/styles'
 import { ICONS, Icon } from '@/components/ui'
 import { deviceTaskLabel, sameRef, taskNote, zoneDistance } from '@/lib/rules'
 import { useStore } from '@/lib/store'
@@ -49,7 +50,7 @@ export function DetailCard({ target, onAdd }: { target: EntityRef; onAdd: () => 
       <button
         disabled={added}
         onClick={() => { dispatch({ type: 'addContext', target }); onAdd() }}
-        className="mt-3 w-full rounded-lg border border-line bg-raised py-2 text-[13px] font-medium hover:border-faint disabled:text-muted"
+        className={`mt-3 w-full rounded-lg py-2 text-[13px] font-medium ${STYLE.secondary}`}
       >
         {added ? '已加入对话' : '加入对话'}
       </button>

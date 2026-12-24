@@ -1,6 +1,7 @@
 'use client'
 
 import { useBatteryTone } from '@/components/device'
+import { STYLE } from '@/components/styles'
 import { ICONS, Icon, Segmented } from '@/components/ui'
 import { MODE_LABEL, batteryLabel, currentRoute, formatDuration, formatMeters, formatStart, preflight } from '@/lib/rules'
 import { useStore } from '@/lib/store'
@@ -23,10 +24,10 @@ export function TaskCard({ taskId }: { taskId: string }) {
   const { draft, execution } = state
 
   if (!draft || draft.id !== taskId)
-    return <p className="rounded-lg border border-line px-3 py-2 text-[13px] text-muted">这个任务已取消或被新任务替换。</p>
+    return <p className="text-[13px] text-muted">这个任务已取消或被新任务替换。</p>
 
   if (execution.phase !== 'idle')
-    return <p className="rounded-lg border border-line px-3 py-2 text-[13px] text-muted">任务已确认，执行状态在对话顶部。</p>
+    return <p className="text-[13px] text-muted">任务已确认，执行状态在对话顶部。</p>
 
   const device = state.devices.find((d) => d.id === draft.deviceId)!
   const route = currentRoute(state)
@@ -40,7 +41,7 @@ export function TaskCard({ taskId }: { taskId: string }) {
       </div>
 
       {issues.length > 0 && (
-        <div role="alert" className="flex gap-2 border-b border-warn/30 bg-[#3A2C12] px-3.5 py-2.5 text-[13px] leading-relaxed text-[#FFDDA3]">
+        <div role="alert" className="flex gap-2 border-b border-warn/30 bg-warnTint px-3.5 py-2.5 text-[13px] leading-relaxed text-warnInk">
           <span className="pt-0.5"><Icon d={ICONS.alert} size={14} /></span>
           <p>{issues.map((i) => i.message).join('；')}。{issues.some((i) => i.code === 'offline' || i.code === 'battery_below_request') && '请换一台设备。'}</p>
         </div>
@@ -87,11 +88,11 @@ export function TaskCard({ taskId }: { taskId: string }) {
       </div>
 
       <div className="flex gap-2 border-t border-line p-3">
-        <button onClick={() => dispatch({ type: 'cancelTask' })} className="h-10 rounded-lg border border-line px-4 text-sm hover:border-faint">取消任务</button>
+        <button onClick={() => dispatch({ type: 'cancelTask' })} className={`h-10 rounded-lg px-4 text-sm ${STYLE.secondary}`}>取消任务</button>
           <button
             disabled={issues.length > 0}
             onClick={() => dispatch({ type: 'confirm', now: Date.now() })}
-            className="h-10 flex-1 rounded-lg bg-action text-sm font-semibold text-white hover:bg-[#2F74E6] disabled:cursor-not-allowed disabled:bg-[#263340] disabled:text-faint"
+            className={`h-10 flex-1 rounded-lg text-sm font-semibold ${STYLE.primary}`}
           >
             确认下发
           </button>

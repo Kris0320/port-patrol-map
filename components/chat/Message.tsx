@@ -1,5 +1,6 @@
 'use client'
 
+import { STYLE } from '@/components/styles'
 import { refName } from '@/lib/rules'
 import { useStore } from '@/lib/store'
 import type { AppState, ChatMessage } from '@/types/schema'
@@ -18,9 +19,9 @@ export function Message({ message: m }: { message: ChatMessage }) {
 
   if (m.role === 'user')
     return (
-      <div className="rise ml-8 self-end rounded-xl rounded-br-sm bg-action px-3.5 py-2.5 text-sm leading-relaxed text-white">
+      <div className="rise ml-8 self-end rounded-xl rounded-br-sm bg-bubble px-3.5 py-2.5 text-sm leading-relaxed text-ink">
         {m.context.length > 0 && (
-          <p className="mb-1 text-xs text-white/80">关于 {m.context.map(refName).join('、')}</p>
+          <p className="mb-1 text-xs text-soft">关于 {m.context.map(refName).join('、')}</p>
         )}
         {m.text}
       </div>
@@ -43,10 +44,10 @@ export function Message({ message: m }: { message: ChatMessage }) {
       )}
       {reply.recovery && state.execution.phase === 'link_lost' && m.taskId === state.draft?.id && (
         <div className="flex gap-2">
-          <button onClick={() => dispatch({ type: 'reconnect' })} className="h-10 flex-1 rounded-lg bg-action text-sm font-semibold text-white hover:bg-[#2F74E6]">
+          <button onClick={() => dispatch({ type: 'reconnect' })} className={`h-10 flex-1 rounded-lg text-sm font-semibold ${STYLE.primary}`}>
             尝试重连
           </button>
-          <button onClick={() => dispatch({ type: 'endTask', now: Date.now() })} className="h-10 rounded-lg border border-line px-3 text-sm hover:border-faint">
+          <button onClick={() => dispatch({ type: 'endTask', now: Date.now() })} className={`h-10 rounded-lg px-3 text-sm ${STYLE.secondary}`}>
             结束任务并记录断点
           </button>
         </div>

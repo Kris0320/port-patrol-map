@@ -1,3 +1,5 @@
+import { STYLE } from '@/components/styles'
+
 export function Icon({ d, size = 16 }: { d: string; size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -23,13 +25,12 @@ export const ICONS = {
   alert: 'M8 2.2l6.2 11H1.8zM8 6.5v3M8 11.4v.1',
 }
 
-/** `quiet` is for demo controls, which should stay weaker than the task itself. */
+/** `quiet` is smaller, for demo controls that should stay weaker than the task itself. */
 export function Segmented<T extends string>({ label, value, options, onChange, quiet, disabled }: {
   label: string; value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; quiet?: boolean; disabled?: boolean
 }) {
-  const on = quiet ? 'bg-[#34444F] font-medium text-ink' : 'bg-[#1B3654] text-[#CFE4FF]'
   return (
-    <div role="radiogroup" aria-label={label} className={`flex rounded-lg border border-line p-0.5 ${quiet ? 'bg-[#0D151D]' : ''}`}>
+    <div role="radiogroup" aria-label={label} className="flex rounded-lg border border-line p-0.5">
       {options.map((o) => (
         <button
           key={o.value}
@@ -37,7 +38,7 @@ export function Segmented<T extends string>({ label, value, options, onChange, q
           aria-checked={o.value === value}
           disabled={disabled}
           onClick={() => onChange(o.value)}
-          className={`flex-1 whitespace-nowrap rounded-md text-[13px] disabled:cursor-not-allowed ${quiet ? 'h-[26px] px-2.5' : 'h-8'} ${o.value === value ? on : 'text-muted hover:text-ink'}`}
+          className={`flex-1 whitespace-nowrap rounded-md text-[13px] disabled:cursor-not-allowed ${quiet ? 'h-[26px] px-2.5' : 'h-8'} ${o.value === value ? STYLE.selected : 'border border-transparent text-muted hover:text-ink'}`}
         >
           {o.label}
         </button>

@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
+import { STYLE } from '@/components/styles'
 import { ICONS, Icon } from '@/components/ui'
 import { PROMPTS } from '@/data/seed'
 import { refName } from '@/lib/rules'
@@ -91,7 +92,7 @@ export function ChatPanel({ inputRef, onCollapse }: { inputRef: RefObject<HTMLTe
             <p className="text-sm leading-relaxed text-muted">说出要巡检的区域和选设备的条件，我来筛选并准备任务。下发前都由你确认。</p>
             <h3 className="pt-2 text-[13px] text-muted">你可以这样问</h3>
             <div className="space-y-2">
-              {PROMPTS.map((p, i) => <PromptOption key={p} text={p} recommended={i === 0} onSend={submit} />)}
+              {PROMPTS.map((p) => <PromptOption key={p} text={p} onSend={submit} />)}
             </div>
             <p className="text-[13px] leading-relaxed text-muted">也可以先点地图上的设备或 A区，加入对话后再提问。</p>
           </div>
@@ -105,7 +106,7 @@ export function ChatPanel({ inputRef, onCollapse }: { inputRef: RefObject<HTMLTe
         {state.context.length > 0 && (
           <div className="mb-2 flex flex-wrap items-center gap-1.5">
             {state.context.map((c) => (
-              <span key={c.id} className="flex items-center rounded-md bg-[#1B3654] pl-2 text-[13px] text-[#BBD9FF]">
+              <span key={c.id} className={`flex items-center rounded-md pl-2 text-[13px] ${STYLE.selected}`}>
                 @{refName(c)}
                 <button type="button" aria-label={`移除${refName(c)}`} onClick={() => dispatch({ type: 'removeContext', target: c })} className="p-1.5 hover:text-white">
                   <Icon d={ICONS.close} size={11} />
@@ -113,13 +114,13 @@ export function ChatPanel({ inputRef, onCollapse }: { inputRef: RefObject<HTMLTe
               </span>
             ))}
             {suggestions(state).map((q) => (
-              <button type="button" key={q} onClick={() => submit(q)} className="rounded-md border border-line px-2 py-1 text-[13px] text-muted hover:border-faint hover:text-ink">
+              <button type="button" key={q} onClick={() => submit(q)} className={`rounded-md px-2 py-1 text-[13px] ${STYLE.secondary}`}>
                 {q}
               </button>
             ))}
           </div>
         )}
-        <div className="flex items-end gap-2 rounded-xl border border-line bg-[#0D151D] p-1.5 pl-3 focus-within:border-zone">
+        <div className="flex items-end gap-2 rounded-xl border border-edge bg-field p-1.5 pl-3 focus-within:border-zone">
           <textarea
             ref={inputRef}
             rows={2}
@@ -133,7 +134,7 @@ export function ChatPanel({ inputRef, onCollapse }: { inputRef: RefObject<HTMLTe
             placeholder={state.context.length ? `问问${state.context.map(refName).join('、')}` : '输入巡检需求或问题'}
             className="flex-1 resize-none bg-transparent py-1 text-sm leading-relaxed outline-none placeholder:text-faint"
           />
-          <button aria-label="发送" disabled={!text.trim() || state.pending} className="flex h-8 w-8 items-center justify-center rounded-lg bg-action text-white disabled:bg-raised disabled:text-faint">
+          <button aria-label="发送" disabled={!text.trim() || state.pending} className={`flex h-8 w-8 items-center justify-center rounded-lg ${STYLE.primary}`}>
             <Icon d={ICONS.send} />
           </button>
         </div>

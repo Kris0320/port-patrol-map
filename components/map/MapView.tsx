@@ -2,7 +2,9 @@
 
 import { useEffect } from 'react'
 import { Battery, Connection } from '@/components/device'
+import { STYLE } from '@/components/styles'
 import { ICONS, Icon } from '@/components/ui'
+import { COLORS } from '@/lib/colors'
 import { distToPolygon, insidePolygon } from '@/lib/geo'
 import { MODE_LABEL, connectionOf, currentRoute, progressInfo, PHASE_LABEL, emphasised, formatStart, mapTag, sameRef } from '@/lib/rules'
 import { useStore } from '@/lib/store'
@@ -80,26 +82,26 @@ export function MapView({ insets, onAddContext }: { insets: Insets; onAddContext
               d={`${toPath(zonePts)} Z`}
               onClick={() => dispatch({ type: 'select', target: ZONE_REF })}
               className="cursor-pointer transition-[fill-opacity]"
-              fill="#62A8FF"
+              fill={COLORS.zone}
               fillOpacity={zoneOn ? 0.2 : 0.09}
-              stroke="#62A8FF"
+              stroke={COLORS.zone}
               strokeWidth={zoneOn ? 2.5 : 1.75}
               strokeDasharray="9 6"
             />
             {route && <RouteLayer route={route} execution={state.execution} project={project} />}
             {link && !route && (
-              <path d={toPath([link.a, link.b])} stroke="#E9F0F5" strokeOpacity="0.7" strokeWidth="1.5" strokeDasharray="3 5" fill="none" />
+              <path d={toPath([link.a, link.b])} stroke={COLORS.ink} strokeOpacity="0.7" strokeWidth="1.5" strokeDasharray="3 5" fill="none" />
             )}
           </svg>
 
           <button
             onClick={() => dispatch({ type: 'select', target: ZONE_REF })}
             style={{ transform: `translate(${zonePts[0].x}px, ${zonePts[0].y - 34}px)` }}
-            className="absolute left-0 top-0 whitespace-nowrap rounded-md bg-[#17345A] px-2.5 py-1 text-[13px] font-semibold text-[#CFE4FF]"
+            className="absolute left-0 top-0 whitespace-nowrap rounded-md bg-label px-2.5 py-1 text-[13px] font-semibold text-zone"
           >
             {zone.name}
             {route && state.draft && (
-              <span className="ml-2 font-normal tabular-nums">{state.execution.phase === 'idle' || state.execution.phase === 'scheduled' ? formatStart(state.draft.startTime, now) : PHASE_LABEL[state.execution.phase]} · {MODE_LABEL[state.draft.mode]}</span>
+              <span className="ml-2 font-normal tabular-nums text-ink">{state.execution.phase === 'idle' || state.execution.phase === 'scheduled' ? formatStart(state.draft.startTime, now) : PHASE_LABEL[state.execution.phase]} · {MODE_LABEL[state.draft.mode]}</span>
             )}
           </button>
 
@@ -165,14 +167,16 @@ export function MapView({ insets, onAddContext }: { insets: Insets; onAddContext
   )
 }
 
-const TAG = { danger: 'bg-[#5A1E1E] text-[#FFC9C6]', ok: 'bg-[#123B2A] text-[#8FEBBD]', warn: 'bg-[#4A3612] text-[#FFDDA3]', muted: 'bg-[#0E1820] text-ink' }
+const TAG = { danger: 'rounded bg-dangerTint text-dangerInk', ok: 'rounded bg-okTint text-okInk', warn: 'rounded bg-warnTint text-warnInk', muted: STYLE.tag }
 
 /** Same meaning as the dot: connection only. */
 const RING = { online: 'border-ok text-ok', offline: 'border-off border-dashed text-off', lost: 'border-danger border-dashed text-danger' }
+/** Devices outside the task step back through a weaker circle. Their text keeps full contrast. */
+const RING_DIM = { online: 'border-ok/60 text-ok', offline: 'border-off/70 border-dashed text-off', lost: RING.lost }
 
 /** Blue = the task uses this device. White = its details are open. Both can apply at once. */
 const outline = (assigned: boolean, active: boolean) =>
-  [assigned && ['#0E1820 2px', '#62A8FF 4.5px'], active && (assigned ? ['#E9F0F5 6.5px'] : ['#0E1820 2px', '#E9F0F5 4px'])]
+  [assigned && [`${COLORS.label} 2px`, `${COLORS.zone} 4.5px`], active && (assigned ? [`${COLORS.ink} 6.5px`] : [`${COLORS.label} 2px`, `${COLORS.ink} 4px`])]
     .flatMap((x) => x || [])
     .map((x) => { const [color, spread] = x.split(' '); return `0 0 0 ${spread} ${color}` })
     .join(', ') || undefined
@@ -180,30 +184,30 @@ const outline = (assigned: boolean, active: boolean) =>
 function DeviceMarker(p: { device: Device; connection: ReturnType<typeof connectionOf>; tag: ReturnType<typeof mapTag>; assigned: boolean; flight: Execution | null; at: Point; dimmed: boolean; active: boolean; pulse: number | null; onClick: () => void }) {
   const { device: d } = p
   const moving = p.flight?.phase === 'transit' || p.flight?.phase === 'inspecting'
-  const ring = RING[p.connection]
+  const ring = (p.dimmed ? RING_DIM : RING)[p.connection]
   return (
     <button
       onClick={p.onClick}
       style={{ transform: `translate(${p.at.x}px, ${p.at.y}px) translate(-50%, -19px)` }}
-      className={`absolute left-0 top-0 flex flex-col items-center gap-1.5 transition-opacity duration-300 ${p.dimmed ? 'opacity-70' : ''}`}
+      className="absolute left-0 top-0 flex flex-col items-center gap-1.5"
     >
       <span className="relative">
         {p.pulse !== null && <span key={p.pulse} className="ping-once absolute inset-0 rounded-full border-2 border-ink" />}
         {moving && (
           <svg className="absolute -inset-4" viewBox="-35 -35 70 70" aria-hidden>
-            <path d="M26 -7 L34 0 L26 7 Z" fill="#3FD28B" transform={`rotate(${progressInfo(p.flight!)!.heading})`} />
+            <path d="M26 -7 L34 0 L26 7 Z" fill={COLORS.ok} transform={`rotate(${progressInfo(p.flight!)!.heading})`} />
           </svg>
         )}
-        <span className={`flex h-[38px] w-[38px] items-center justify-center rounded-full border-[2.5px] bg-[#0E1820] text-[15px] font-bold ${ring}`} style={{ boxShadow: outline(p.assigned, p.active) }}>
+        <span className={`flex h-[38px] w-[38px] items-center justify-center rounded-full border-[2.5px] bg-label text-[15px] font-bold ${ring}`} style={{ boxShadow: outline(p.assigned, p.active) }}>
           {d.id}
         </span>
       </span>
       {/* One label only while flying, so it covers as little of the route as possible. */}
-      {!moving && <span className="flex items-center gap-1.5 whitespace-nowrap rounded-md bg-[#0E1820] px-2 py-1 text-xs">
+      {!moving && <span className="flex items-center gap-1.5 whitespace-nowrap rounded-md bg-label px-2 py-1 text-xs">
         <Connection device={d} />
         <Battery device={d} />
       </span>}
-      {p.tag && <span className={`${moving ? '' : '-mt-1'} whitespace-nowrap rounded-md px-2 py-1 text-xs font-medium ${TAG[p.tag.tone]}`}>{p.tag.text}</span>}
+      {p.tag && <span className={`${moving ? '' : '-mt-1'} whitespace-nowrap px-2 py-1 text-xs font-medium ${TAG[p.tag.tone]}`}>{p.tag.text}</span>}
     </button>
   )
 }
