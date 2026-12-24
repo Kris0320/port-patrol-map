@@ -23,8 +23,8 @@ export const HIGHLIGHTS: NoteSection = {
     { kind: 'p', text: 'AI 建议调整间距。我认为只要是两行就会挤，问题不在间距，决定改成一行。任务状态在地图和对话里已经有了，AI 建议去掉这部分重复内容，我同意。改完我发现 logo 和设备圆圈显得大，又调小了一档。' },
     { kind: 'pictures', about: '顶栏从两行改成一行', stacked: 'always', items: [{ label: '修改前', file: 'topbar-before.webp' }, { label: '修改后', file: 'topbar-after.webp' }] },
     { kind: 'p', text: '③ 地图按真实材料配色' },
-    { kind: 'p', text: '我在手机上发现地图和面板颜色太接近。AI 先给了整体偏棕的方案，我觉得像盖了一层棕色，不像真实场景。最后参考港口卫星图，把地面、道路、集装箱和海面分开配色。' },
-    { kind: 'pictures', about: '地图按真实材料配色', stacked: 'page', items: [{ label: 'AI 的方案（未采用）', file: 'map-proposal.webp' }, { label: '现在', file: 'map-now.webp' }] },
+    { kind: 'p', text: '原来地图和对话面板都接近黑色，我在手机上发现很难分清。AI 先给了整体偏棕的方案，我觉得像盖了一层棕色，不像真实场景，没有采用。最后参考港口卫星图，把地面、道路、集装箱和海面分开配色，地图和面板一眼能分开。' },
+    { kind: 'pictures', about: '地图按真实材料配色', stacked: 'page', items: [{ label: '修改前', file: 'map-before.webp' }, { label: '修改后', file: 'map-now.webp' }] },
   ],
 }
 

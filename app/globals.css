@@ -19,10 +19,6 @@ body {
   outline-offset: 2px;
 }
 
-/* An empty time field is blank on iPhone, so it needs a label there. */
-.ios-only { display: none; }
-@supports (-webkit-touch-callout: none) { .ios-only { display: flex; } }
-
 .surface {
   background: theme('colors.panel');
   border: 1px solid theme('colors.floatEdge');
