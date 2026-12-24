@@ -10,6 +10,7 @@ export function RouteLayer({ route, execution, project }: { route: Route; execut
   const legs = path.slice(1).map((b, i) => ({ a: path[i], b }))
   const { progress, phase } = execution
   const { point, leg } = pointAlong(route.path, progress * route.lengthM)
+  const here = project(point)
   const interrupted = phase === 'link_lost' || phase === 'ended' || phase === 'reconnecting'
   const takeoff = phase === 'idle' || phase === 'scheduled' ? null : path[0]
   const reached = progress >= 1 ? route.waypoints.length : progress > 0 ? leg : 0
@@ -20,13 +21,16 @@ export function RouteLayer({ route, execution, project }: { route: Route; execut
         <polyline points={points(path.slice(0, 2))} stroke={COLORS.ink} strokeWidth="2" strokeDasharray="7 6" fill="none" />
         <polyline points={points(path.slice(1))} stroke={COLORS.ink} strokeWidth="2.5" strokeDasharray={interrupted ? '4 6' : undefined} strokeLinejoin="round" fill="none" />
         {legs.map(({ a, b }, i) => {
-          if (i < leg || Math.hypot(b.x - a.x, b.y - a.y) < 70) return null
+          const length = Math.hypot(b.x - a.x, b.y - a.y)
+          // The arrow sits in the middle of a leg. It goes once the green line touches it, so no half arrow shows behind the line.
+          const flown = i < leg || (i === leg && progress > 0 && Math.hypot(here.x - a.x, here.y - a.y) > length / 2 - 8)
+          if (flown || length < 70) return null
           const deg = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI
           return <path key={i} transform={`translate(${(a.x + b.x) / 2} ${(a.y + b.y) / 2}) rotate(${deg})`} d="M-5 -6 L6 0 L-5 6 Z" fill={COLORS.ink} />
         })}
       </g>
       {progress > 0 && (
-        <polyline points={points([...path.slice(0, leg + 1), project(point)])} stroke={COLORS.ok} strokeWidth="4" strokeLinejoin="round" fill="none" />
+        <polyline points={points([...path.slice(0, leg + 1), here])} stroke={COLORS.ok} strokeWidth="4" strokeLinejoin="round" fill="none" />
       )}
       {takeoff && (
         // Label sits left of the marker: the device's own labels are below it at launch.

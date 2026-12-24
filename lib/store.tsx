@@ -6,7 +6,7 @@ import { DEVICES, ZONE } from '@/data/seed'
 import { pointAlong } from './geo'
 import { respond } from './mock-ai'
 import { SPEED } from './route'
-import { clock, confirmation, currentRoute, formatDuration, preflight, progressInfo, rearrangeRequest, replacementNote, replacements, sameRef } from './rules'
+import { NB, clock, confirmation, currentRoute, formatDuration, preflight, progressInfo, rearrangeRequest, replacementNote, replacements, sameRef } from './rules'
 
 const idle: Execution = { phase: 'idle', progress: 0, route: null, startBattery: 0, breakpoint: null }
 
@@ -47,7 +47,7 @@ export type Action =
   | { type: 'tick'; dt: number; now: number }
   | { type: 'reconnect' }
   | { type: 'reconnected' }
-  | { type: 'endTask'; now: number }
+  | { type: 'endTask' }
   | { type: 'setScenario'; scenario: AppState['scenario'] }
   | { type: 'reset' }
 
@@ -100,7 +100,7 @@ function tick(s: AppState, dt: number, now: number): AppState {
   }
   if (p === 1)
     return log(setPhase(next, { phase: 'completed' }), 'completed', '巡检完成', {
-      segments: [`走完 ${route.waypoints.length} 个航点，剩余电量 ${device.battery}%。设备停在最后一个位置，返程需另行安排`],
+      segments: [`走完 ${route.waypoints.length}${NB}个航点，剩余电量 ${device.battery}%。设备停在最后一个位置，返程需另行安排`],
     })
   return next
 }
@@ -178,7 +178,7 @@ export function reducer(s: AppState, a: Action): AppState {
       return s.execution.phase === 'scheduled' ? setPhase(s, { phase: 'dispatching' }) : s
     case 'dispatched':
       return s.execution.phase === 'dispatching'
-        ? log(setPhase(s, { phase: 'transit' }), 'delivered', '任务已送达', { segments: [{ kind: 'device', id: s.draft!.deviceId }, ' 正飞往 ', { kind: 'zone', id: 'zoneA' }] })
+        ? log(setPhase(s, { phase: 'transit' }), 'delivered', '任务已送达', { segments: [{ kind: 'device', id: s.draft!.deviceId }, ' 飞往 ', { kind: 'zone', id: 'zoneA' }] })
         : s
     case 'tick':
       return tick(s, a.dt, a.now)
@@ -196,7 +196,7 @@ export function reducer(s: AppState, a: Action): AppState {
       const next = replacements(s)
       return log(setPhase(s, { phase: 'ended' }), 'ended', '任务已结束', {
         segments: [
-          `${clock(a.now)} 结束。断点记录：${info.between}，航线已飞 ${info.percent}%，离线时间 ${clock(s.execution.breakpoint!.at)}\n`,
+          `断点已记录：${info.between}，已飞 ${info.percent}%\n`,
           { kind: 'device', id: s.draft!.deviceId },
           ' 仍然离线，请安排人员到最后已知位置查看',
           ...(next.length ? ['\n', ...next.flatMap((d, i): Segment[] => [i ? '、' : '', { kind: 'device', id: d.id }]), ' 仍符合原来的条件，可以重新巡检整个 A区'] : []),

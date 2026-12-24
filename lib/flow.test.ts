@@ -204,9 +204,9 @@ test('offline: no replacement, reconnect resumes from the same point', () => {
 
 test('offline: ending records the breakpoint and keeps the device offline', () => {
   const lost = execute(say(say({ ...initialState, scenario: 'offline' }, SAMPLE_REQUEST), '现在'))
-  const s = reducer(lost, { type: 'endTask', now: NOW })
+  const s = reducer(lost, { type: 'endTask' })
   assert.equal(s.execution.phase, 'ended')
-  assert.match(lastText(s), /断点记录：航点 \d+ 和航点 \d+ 之间，航线已飞 60%/)
+  assert.equal(names((s.messages.at(-1) as { reply: AIReply }).reply), '断点已记录：航点 5 和航点 6 之间，已飞 60%\n设备A 仍然离线，请安排人员到最后已知位置查看')
   const t = say(s, SAMPLE_REQUEST)
   assert.equal(t.draft, null)
 })
@@ -261,7 +261,7 @@ test('after device A drops, the task can be reassigned to B and finishes', () =>
   let s = say({ ...initialState, scenario: 'offline' }, PROMPTS[2])
   s = execute(reducer(reducer(s, { type: 'confirm', now: NOW }), { type: 'start' }))
   assert.equal(s.execution.phase, 'link_lost')
-  s = reducer(s, { type: 'endTask', now: NOW })
+  s = reducer(s, { type: 'endTask' })
   const last = s.messages[s.messages.length - 1]
   const option = last.role === 'ai' ? last.reply.suggestion : undefined
   assert.equal(option, '用在线且电量超过30%的设备，沿边环绕巡检A区')
@@ -284,6 +284,6 @@ test('after device A drops, the task can be reassigned to B and finishes', () =>
 
 test('no reassign option when no other device qualifies', () => {
   const lost = execute(say(say({ ...initialState, scenario: 'offline' }, SAMPLE_REQUEST), '现在'))
-  const last = reducer(lost, { type: 'endTask', now: NOW }).messages.at(-1)!
+  const last = reducer(lost, { type: 'endTask' }).messages.at(-1)!
   assert.equal(last.role === 'ai' && last.reply.suggestion, undefined)
 })

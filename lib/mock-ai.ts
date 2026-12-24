@@ -1,6 +1,6 @@
 import { AIReplySchema, type AIReply, type AppState, type EntityRef, type PatrolMode, type Segment, type StartTime } from '@/types/schema'
 import { SAMPLE_REQUEST } from '@/data/seed'
-import { PHASE_LABEL, batteryLabel, checkDevice, deviceTaskLabel, formatDuration, isActive, progressInfo, startAt, startIn, zoneDistance } from './rules'
+import { NB, PHASE_LABEL, batteryLabel, checkDevice, deviceTaskLabel, formatDuration, isActive, progressInfo, startAt, startIn, zoneDistance } from './rules'
 
 const ZONE_REF: EntityRef = { kind: 'zone', id: 'zoneA' }
 
@@ -175,12 +175,12 @@ function describe(refs: EntityRef[], s: AppState, lead: Segment[] = []): AIReply
     if (r.kind === 'zone') {
       const xs = s.zone.polygon.map((p) => p.x)
       const ys = s.zone.polygon.map((p) => p.y)
-      return [r, ` 在集装箱堆场，约 ${Math.max(...xs) - Math.min(...xs)} × ${Math.max(...ys) - Math.min(...ys)} 米，范围见地图蓝色虚线。`]
+      return [r, ` 在集装箱堆场，约 ${Math.max(...xs) - Math.min(...xs)} × ${Math.max(...ys) - Math.min(...ys)}${NB}米，范围见地图蓝色虚线。`]
     }
     const d = s.devices.find((x) => x.id === r.id)!
     return [
       r,
-      ` ${d.connection === 'online' ? '在线' : '离线'}，电量${d.batterySource === 'live' ? ' ' : ''}${batteryLabel(d)}，当前任务${d.connection === 'online' ? '：' : ''}${deviceTaskLabel(s, d)}，${zoneDistance(d, s) === null ? '位于 A区内' : `距 A区约 ${zoneDistance(d, s)} 米`}。`,
+      ` ${d.connection === 'online' ? '在线' : '离线'}，电量${d.batterySource === 'live' ? ' ' : ''}${batteryLabel(d)}，当前任务${d.connection === 'online' ? '：' : ''}${deviceTaskLabel(s, d)}，${zoneDistance(d, s) === null ? '位于 A区内' : `距 A区约 ${zoneDistance(d, s)}${NB}米`}。`,
     ]
   })
   return {

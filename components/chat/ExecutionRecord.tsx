@@ -42,7 +42,7 @@ function Step({ message: m, last }: { message: EventMessage; last: boolean }) {
             <button onClick={() => dispatch({ type: 'reconnect' })} className={`h-10 flex-1 rounded-lg text-sm font-semibold ${STYLE.primary}`}>
               尝试重连
             </button>
-            <button onClick={() => dispatch({ type: 'endTask', now: Date.now() })} className={`h-10 rounded-lg px-3 text-sm ${STYLE.secondary}`}>
+            <button onClick={() => dispatch({ type: 'endTask' })} className={`h-10 rounded-lg px-3 text-sm ${STYLE.secondary}`}>
               结束任务并记录断点
             </button>
           </div>

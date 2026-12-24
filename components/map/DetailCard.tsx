@@ -3,7 +3,7 @@
 import { Battery, Connection } from '@/components/device'
 import { STYLE } from '@/components/styles'
 import { ICONS, Icon } from '@/components/ui'
-import { deviceTaskLabel, sameRef, taskNote, zoneDistance } from '@/lib/rules'
+import { NB, deviceTaskLabel, sameRef, taskNote, zoneDistance } from '@/lib/rules'
 import { useStore } from '@/lib/store'
 import type { EntityRef } from '@/types/schema'
 
@@ -36,7 +36,7 @@ export function DetailCard({ target, onAdd }: { target: EntityRef; onAdd: () => 
             <Row label="连接"><Connection device={device} /></Row>
             <Row label="电量"><Battery device={device} /></Row>
             <Row label="当前任务">{deviceTaskLabel(state, device)}</Row>
-            <Row label={device.connection === 'online' ? '距 A区' : '最后位置距 A区'}>{zoneDistance(device, state) === null ? '在 A区内' : `约 ${zoneDistance(device, state)} m`}</Row>
+            <Row label={device.connection === 'online' ? '距 A区' : '最后位置距 A区'}>{zoneDistance(device, state) === null ? '在 A区内' : `约 ${zoneDistance(device, state)}${NB}m`}</Row>
           </>
         ) : (
           <>

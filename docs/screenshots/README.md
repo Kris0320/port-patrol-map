@@ -13,6 +13,7 @@
 - `v9-input-topbar`：已选对象放进输入框，顶栏加设备圆圈，巡检方式图标重画。同样没有提交号。
 - `v10-quiet-buttons`：次要按钮去掉亮边框，收起按钮换成侧栏图标，详情卡避开航线和 A区。同样没有提交号。
 - `v11-logo`：只换了左上角 logo，所以只留[初始态势](v11-logo/01-initial.webp)一张。
+- `v12-execution-record`：执行过程改成“执行记录”，飞过的航段不再显示箭头。只留确认之后的状态，并新增[正常完成](v12-execution-record/30-completed-normally.webp)。
 
 v1 和 v2 的标题还是旧名称，保留原样。
 
@@ -81,5 +82,5 @@ v1 到 v2 变化最大的是 03、06、07、08。每条修改的原因见 [迭�
 
 ```bash
 D=docs/screenshots/v9-提交号
-for p in plan recover end notes prompts reassign; do PART=$p node scripts/capture.mjs $D & done; wait
+for p in plan recover end notes prompts reassign normal; do PART=$p node scripts/capture.mjs $D & done; wait
 ```

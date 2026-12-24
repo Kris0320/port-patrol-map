@@ -204,7 +204,7 @@ export function startAt(h: number, m: number, now: number): StartTime {
 export const startIn = (minutes: number, now: number): StartTime => ({ type: 'at', ts: now + minutes * 60_000 })
 
 /** Keeps a number and its unit on one line. */
-const NB = '\u00a0'
+export const NB = '\u00a0'
 
 export function formatDuration(sec: number) {
   const s = Math.round(sec)

@@ -66,7 +66,7 @@ test('offline, then reconnected: the lost step waits, then goes back to normal',
 test('offline, then ended: the record stays, and the next task gets its own', () => {
   let s = act(confirmed('offline', PROMPTS[2]))
   assert.deepEqual(steps(s), ['confirmed:waiting'])
-  s = act(fly(act(s, { type: 'start' }, { type: 'dispatched' }), phase('link_lost')), { type: 'endTask', now: NOW })
+  s = act(fly(act(s, { type: 'start' }, { type: 'dispatched' }), phase('link_lost')), { type: 'endTask' })
   assert.deepEqual(steps(s).slice(-2), ['lost:unresolved', 'ended:stopped'])
   const end = s.messages.at(-1)!
   assert.ok(end.role === 'ai' && end.reply.suggestion)
@@ -80,4 +80,11 @@ test('cancelling a scheduled task closes its record', () => {
   const s = act(confirmed('normal', PROMPTS[2]), { type: 'cancelTask' })
   assert.deepEqual(steps(s), ['confirmed:done', 'cancelled:stopped'])
   assert.equal(s.draft, null)
+})
+
+test('a number and its unit never split across two lines', () => {
+  const text = fly(act(confirmed('normal'), { type: 'dispatched' }), phase('completed')).messages
+    .filter(isEvent).flatMap((m) => m.reply.segments).filter((x) => typeof x === 'string').join('')
+  assert.match(text, /2\.38\u00a0km，约 4\u00a0分\u00a058\u00a0秒/)
+  assert.doesNotMatch(text, /\d (km|m|分|秒|个)/)
 })
