@@ -35,6 +35,7 @@ ${NOTES.map((s) => `## ${s.title}\n\n${s.blocks.map(block).join('\n\n')}`).join(
 | \`lib/store.tsx\` | 唯一的状态来源和模拟执行 |
 | \`lib/mock-ai.ts\` | 模拟 AI 回复 |
 | \`lib/route.ts\` | 生成航线 |
+| \`lib/placement.ts\` | 计算详情卡位置，避开航线、航点和 A区 |
 | \`lib/colors.ts\` | 全部颜色和对比度计算 |
 | \`content/design-notes.ts\` | 页面说明和 README 共用的文字 |
 | \`components/\` | 地图、对话和外框界面 |
