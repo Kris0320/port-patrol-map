@@ -16,6 +16,7 @@
 - `v12-execution-record`：执行过程改成“执行记录”，飞过的航段不再显示箭头。只留确认之后的状态，并新增[正常完成](v12-execution-record/30-completed-normally.webp)。
 - `v13-device-count`：标题下加了在线和离线台数，只留[初始态势](v13-device-count/01-initial.webp)和[途中离线](v13-device-count/12-link-lost.webp)两张。
 - `v14-phone`：手机版，宽 390，有[初始态势](v14-phone/01-initial.webp)、[筛选完成](v14-phone/03-screened-waiting-for-time.webp)、[任务待确认](v14-phone/04-preview-zigzag.webp)、[巡检中](v14-phone/11-patrolling.webp)和[途中离线](v14-phone/12-link-lost.webp)。步骤条改为按飞行距离填充，电脑端也一样，见[途中离线（电脑端）](v14-phone/12-link-lost-desktop.webp)。
+- `v15-map-colors`：顶栏改为一行，地图按材料上色，离线小圆点改为均匀的 6 段。只留[初始态势](v15-map-colors/01-initial.webp)、[筛选完成](v15-map-colors/03-screened-waiting-for-time.webp)、[巡检中](v15-map-colors/11-patrolling.webp)和[途中离线](v15-map-colors/12-link-lost.webp)四张。
 
 v1 和 v2 的标题还是旧名称，保留原样。
 
