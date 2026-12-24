@@ -85,11 +85,11 @@ export function TaskCard({ taskId }: { taskId: string }) {
       </div>
 
       <div className="flex gap-2 border-t border-line p-3">
-        <button onClick={() => dispatch({ type: 'cancelTask' })} className={`h-10 rounded-lg px-4 text-sm ${STYLE.secondary}`}>取消任务</button>
+        <button onClick={() => dispatch({ type: 'cancelTask' })} className={`h-10 max-md:h-11 rounded-lg px-4 text-sm ${STYLE.secondary}`}>取消任务</button>
           <button
             disabled={issues.length > 0}
             onClick={() => dispatch({ type: 'confirm', now: Date.now() })}
-            className={`h-10 flex-1 rounded-lg text-sm font-semibold ${STYLE.primary}`}
+            className={`h-10 max-md:h-11 flex-1 rounded-lg text-sm font-semibold ${STYLE.primary}`}
           >
             确认下发
           </button>

@@ -30,7 +30,8 @@ export function useBatteryTone(device: Device) {
   return batteryLow(device, state.analysis?.minBattery) ? 'text-warn' : 'text-ink'
 }
 
-export function Battery({ device: d }: { device: Device }) {
+/** `short` leaves "last reported" to the gray color, the dashed circle and screen readers. For crowded phone maps only. */
+export function Battery({ device: d, short }: { device: Device; short?: boolean }) {
   return (
     <span className={`inline-flex items-center gap-1 whitespace-nowrap tabular-nums ${useBatteryTone(d)}`}>
       <svg width="19" height="10" viewBox="0 0 19 10" aria-hidden>
@@ -39,7 +40,7 @@ export function Battery({ device: d }: { device: Device }) {
         <path d="M18 3.4v3.2" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
       </svg>
       <span className="sr-only">电量</span>
-      {d.batterySource === 'last_reported' && '最后上报 '}
+      {d.batterySource === 'last_reported' && (short ? <span className="sr-only">最后上报</span> : '最后上报 ')}
       {d.battery}%
     </span>
   )

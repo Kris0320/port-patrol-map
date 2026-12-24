@@ -2,16 +2,17 @@
 
 import { Battery, Connection, RING } from '@/components/device'
 import { STYLE } from '@/components/styles'
-import { ICONS, Icon, Segmented } from '@/components/ui'
+import { ICONS, Icon } from '@/components/ui'
 import { connectionOf, deviceBadge, fleetSummary } from '@/lib/rules'
 import { useStore } from '@/lib/store'
+import { ScenarioSwitch } from './ScenarioSwitch'
 
 /** Three groups: product, devices, demo tools. The space between groups is far wider than inside them. */
 export function TopBar({ onNotes }: { onNotes: () => void }) {
   const { state, dispatch } = useStore()
-  const { scenario, dropped } = state
+  const { dropped } = state
   return (
-    <header className="absolute inset-x-0 top-0 z-20 flex h-16 items-center gap-6 border-b border-line bg-panel px-4 min-[1200px]:gap-10">
+    <header className="absolute inset-x-0 top-0 z-20 flex h-16 items-center gap-6 border-b border-line bg-panel px-4 max-md:justify-between min-[1200px]:gap-10">
       <div className="flex items-center gap-2.5">
         {/* The logo: the only light tile, so it does not look like a function. app/icon.svg is the same drawing, in colors that follow the browser. */}
         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-ink text-panel"><Icon d={ICONS.map} size={23} stroke={2} /></span>
@@ -21,7 +22,7 @@ export function TopBar({ onNotes }: { onNotes: () => void }) {
           <p className="text-xs leading-5 tabular-nums text-muted">{fleetSummary(state.devices)}</p>
         </div>
       </div>
-      <nav aria-label="设备" className="flex flex-1 items-center">
+      <nav aria-label="设备" className="flex flex-1 items-center max-md:hidden">
         {state.devices.map((d, i) => {
           const badge = deviceBadge(state, d)
           return (
@@ -51,18 +52,11 @@ export function TopBar({ onNotes }: { onNotes: () => void }) {
         })}
       </nav>
       <div className="flex items-center gap-3">
-        <div className="flex flex-col gap-1 whitespace-nowrap min-[1200px]:flex-row min-[1200px]:items-center min-[1200px]:gap-2" title={dropped ? '每次演示只离线一次，点“重新开始”后可以再选' : undefined}>
+        <div className="flex flex-col gap-1 whitespace-nowrap max-md:hidden min-[1200px]:flex-row min-[1200px]:items-center min-[1200px]:gap-2" title={dropped ? '每次演示只离线一次，点“重新开始”后可以再选' : undefined}>
           <span className="text-xs leading-none text-muted">演示场景</span>
-          <Segmented
-            demo
-            label="演示场景"
-            value={scenario}
-            disabled={!!dropped}
-            options={[{ value: 'normal', label: '正常执行' }, { value: 'offline', label: '途中离线' }]}
-            onChange={(value) => dispatch({ type: 'setScenario', scenario: value })}
-          />
+          <ScenarioSwitch />
         </div>
-        <button onClick={onNotes} aria-label="设计与迭代说明" title="设计与迭代说明" className={`flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-[13px] ${STYLE.secondary}`}>
+        <button onClick={onNotes} aria-label="设计与迭代说明" title="设计与迭代说明" className={`flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-[13px] max-md:h-11 max-md:w-11 ${STYLE.secondary}`}>
           <Icon d={ICONS.doc} size={14} /><span className="hidden min-[1200px]:inline">设计与迭代说明</span>
         </button>
       </div>

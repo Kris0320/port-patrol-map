@@ -34,7 +34,7 @@ export const initialState: AppState = {
 
 export type Action =
   | { type: 'select'; target: EntityRef | null }
-  | { type: 'focus'; target: EntityRef }
+  | { type: 'focus'; target: EntityRef; tap?: boolean }
   | { type: 'addContext'; target: EntityRef }
   | { type: 'removeContext'; target: EntityRef }
   | { type: 'userSent'; text: string; context?: EntityRef[] }
@@ -113,7 +113,7 @@ export function reducer(s: AppState, a: Action): AppState {
     case 'select':
       return { ...s, selected: a.target }
     case 'focus':
-      return { ...s, selected: a.target, focus: { target: a.target, nonce: s.seq }, seq: s.seq + 1 }
+      return { ...s, selected: a.target, focus: { target: a.target, nonce: s.seq, tap: a.tap ?? true }, seq: s.seq + 1 }
     case 'addContext':
       return s.context.some((c) => sameRef(c, a.target)) ? s : { ...s, context: [...s.context, a.target].sort((x, y) => rank(x) - rank(y)) }
     case 'removeContext':
@@ -144,7 +144,7 @@ export function reducer(s: AppState, a: Action): AppState {
         pending: false,
         seq: s.seq + 1,
       }
-      return fx?.focus ? reducer(next, { type: 'focus', target: fx.focus }) : next
+      return fx?.focus ? reducer(next, { type: 'focus', target: fx.focus, tap: false }) : next
     }
     case 'patchDraft':
       if (!s.draft || s.execution.phase !== 'idle') return s

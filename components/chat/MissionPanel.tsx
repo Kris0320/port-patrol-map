@@ -13,8 +13,8 @@ const STEP_OF: Record<Execution['phase'], number> = {
   idle: 0, scheduled: 1, dispatching: 1, transit: 2, inspecting: 3, link_lost: 3, reconnecting: 3, ended: 3, completed: 5,
 }
 
-/** Pinned above the chat while a task exists, so progress never scrolls away. */
-export function MissionPanel() {
+/** Pinned above the chat while a task exists, so progress never scrolls away. `compact` leaves out the step names on phones. */
+export function MissionPanel({ compact }: { compact: boolean }) {
   const { state, dispatch, now } = useStore()
   const { draft, execution: e } = state
   const info = progressInfo(e)
@@ -27,13 +27,13 @@ export function MissionPanel() {
   const current = STEP_OF[e.phase]
 
   return (
-    <section aria-label="任务执行状态" className={`border-b px-4 py-3 ${lost ? 'border-danger/40 bg-dangerPanel' : 'border-line bg-raised'}`}>
+    <section aria-label="任务执行状态" className={`border-b px-4 py-3 max-md:py-2.5 ${lost ? 'border-danger/40 bg-dangerPanel' : 'border-line bg-raised'}`}>
       <div className="flex items-center justify-between gap-2 text-[13px]">
         <p><EntityChip target={{ kind: 'device', id: draft.deviceId }} /> 巡检 <EntityChip target={{ kind: 'zone', id: draft.zoneId }} /></p>
         <span className={`text-sm font-semibold ${tone}`}>{PHASE_LABEL[e.phase]}</span>
       </div>
 
-      <ol className="mt-3 grid grid-cols-5 gap-1.5 text-xs">
+      <ol className={`mt-3 grid grid-cols-5 gap-1.5 text-xs ${compact ? 'max-md:hidden' : ''}`}>
         {STEPS.map((label, i) => {
           const done = i < current
           const active = i === current
@@ -62,11 +62,11 @@ export function MissionPanel() {
 
       {e.phase === 'scheduled' && (
         <div className="mt-3 flex gap-2">
-          <button onClick={() => dispatch({ type: 'cancelTask' })} className={`h-9 rounded-lg px-3 text-[13px] ${STYLE.secondary}`}>取消任务</button>
-          <button onClick={() => dispatch({ type: 'start' })} className={`h-9 flex-1 rounded-lg px-3 text-[13px] ${STYLE.secondary}`}>演示：跳到开始时间</button>
+          <button onClick={() => dispatch({ type: 'cancelTask' })} className={`h-9 rounded-lg px-3 text-[13px] max-md:h-11 ${STYLE.secondary}`}>取消任务</button>
+          <button onClick={() => dispatch({ type: 'start' })} className={`h-9 flex-1 rounded-lg px-3 text-[13px] max-md:h-11 ${STYLE.secondary}`}>演示：跳到开始时间</button>
         </div>
       )}
-      {(e.phase === 'transit' || e.phase === 'inspecting') && <p className="mt-1.5 text-xs text-muted">演示按 {DEMO_SPEED} 倍速播放</p>}
+      {(e.phase === 'transit' || e.phase === 'inspecting') && <p className={`mt-1.5 text-xs text-muted ${compact ? 'max-md:hidden' : ''}`}>演示按 {DEMO_SPEED} 倍速播放</p>}
     </section>
   )
 }

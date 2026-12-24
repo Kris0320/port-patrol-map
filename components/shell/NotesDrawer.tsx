@@ -27,7 +27,7 @@ function Block({ block: b }: { block: NoteBlock }) {
     return (
       <figure>
         <figcaption className="mb-2 font-medium text-ink">{b.caption}</figcaption>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-2 gap-2 max-md:grid-cols-1">
           {([['修改前', b.before], ['修改后', b.after]] as const).map(([label, src]) => (
             <a key={src} href={`/notes/${src}`} target="_blank" rel="noreferrer" className="block text-[13px] text-muted hover:text-ink">
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -60,7 +60,7 @@ export function NotesDrawer({ open, onClose }: { open: boolean; onClose: () => v
       <div className="flex h-full flex-col">
         <header className="flex h-16 shrink-0 items-center justify-between border-b border-line px-6">
           <h2 className="text-[15px] font-semibold">设计与迭代说明</h2>
-          <button aria-label="关闭说明" onClick={onClose} className="-mr-2 rounded-lg p-2 text-muted hover:bg-raised hover:text-ink">
+          <button aria-label="关闭说明" onClick={onClose} className="-mr-2 rounded-lg p-2 text-muted hover:bg-raised hover:text-ink max-md:-mr-3.5 max-md:p-3.5">
             <Icon d={ICONS.close} />
           </button>
         </header>

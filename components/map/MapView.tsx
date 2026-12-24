@@ -8,6 +8,7 @@ import { COLORS } from '@/lib/colors'
 import { distToPolygon, insidePolygon } from '@/lib/geo'
 import { placeCard, type Rect } from '@/lib/placement'
 import { MODE_LABEL, connectionOf, currentRoute, progressInfo, PHASE_LABEL, emphasised, formatStart, mapTag, sameRef } from '@/lib/rules'
+import type { Level } from '@/lib/sheet'
 import { useStore } from '@/lib/store'
 import type { Device, EntityRef, Execution, Point } from '@/types/schema'
 import { BaseMap } from './BaseMap'
@@ -19,9 +20,17 @@ const CARD_W = 240
 const ZONE_REF: EntityRef = { kind: 'zone', id: 'zoneA' }
 const toPath = (pts: Point[]) => pts.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ')
 
-export function MapView({ insets, onAddContext }: { insets: Insets; onAddContext: () => void }) {
+type Props = { insets: Insets; onAddContext: () => void; /** Phone layout. */ narrow: boolean; sheet: Level }
+
+export function MapView({ insets: panels, onAddContext, narrow, sheet }: Props) {
   const { state, dispatch, now } = useStore()
-  const { ref, cam, size, center, project, projectGoal, flyTo, flyToBox, shows, home, zoomAt } = useCamera(insets)
+  const card = useRef<HTMLDivElement>(null)
+  const [cardH, setCardH] = useState(240)
+  useLayoutEffect(() => { if (card.current) setCardH(card.current.offsetHeight) })
+  // Phones: details sit on top of the lowered sheet, and the map keeps clear of both.
+  const docked = narrow && sheet === 'peek' && !!state.selected
+  const insets = docked ? { ...panels, bottom: panels.bottom + cardH + 8 } : panels
+  const { ref, cam, goal, size, center, project, projectGoal, flyTo, flyToBox, shows, home, zoomAt } = useCamera(insets, narrow)
   const { devices, zone, selected, focus } = state
 
   useEffect(() => {
@@ -33,12 +42,13 @@ export function MapView({ insets, onAddContext }: { insets: Insets; onAddContext
       const { offsetWidth: w, offsetHeight: h } = ref.current!.querySelector<HTMLElement>(`[data-device="${t.id}"]`)!
       if (shows({ x0: p.x, x1: p.x, y0: p.y, y1: p.y }, { left: w / 2, right: w / 2, top: 26, bottom: h - 19 })) return
       if (state.draft) home() // Keep the task device in view while checking another one.
-      else flyTo({ ...p, k: 1.05 })
+      else flyTo({ ...p, k: narrow ? 0.6 : 1.05 })
     } else {
       const xs = zone.polygon.map((p) => p.x)
       const ys = zone.polygon.map((p) => p.y)
       if (shows({ x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) }, { left: 0, right: 0, top: 34, bottom: 0 })) return
-      flyToBox({ x0: Math.min(...xs) - 160, x1: Math.max(...xs) + 160, y0: Math.min(...ys) - 140, y1: Math.max(...ys) + 140 })
+      const m = narrow ? 50 : 160
+      flyToBox({ x0: Math.min(...xs) - m, x1: Math.max(...xs) + m, y0: Math.min(...ys) - (narrow ? 110 : 140), y1: Math.max(...ys) + (narrow ? 50 : 140) })
     }
     // Runs once per focus command, not when devices move.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -60,6 +70,14 @@ export function MapView({ insets, onAddContext }: { insets: Insets; onAddContext
   const zoneOn = emph.length > 0 || sameRef(selected, ZONE_REF)
   const selectedDevice = selected?.kind === 'device' ? devices.find((d) => d.id === selected.id)! : null
 
+  // Phones: when the details open or the sheet moves, the selected device must still be in the free part of the map.
+  useEffect(() => {
+    if (!docked || !selectedDevice || !goal.current) return
+    const p = selectedDevice.position
+    if (!shows({ x0: p.x, x1: p.x, y0: p.y, y1: p.y }, { left: 40, right: 40, top: 26, bottom: 54 })) flyTo({ ...p, k: goal.current.k })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [docked, selectedDevice?.id, insets.bottom])
+
   // Straight line from the selected device to the closest point of the zone border.
   const link = selectedDevice && !insidePolygon(selectedDevice.position, zone.polygon) && {
     a: project(selectedDevice.position),
@@ -68,9 +86,6 @@ export function MapView({ insets, onAddContext }: { insets: Insets; onAddContext
   }
 
   // The card is placed for where the camera is going, so it does not jump during a flight.
-  const card = useRef<HTMLDivElement>(null)
-  const [cardH, setCardH] = useState(240)
-  useLayoutEffect(() => { if (card.current) setCardH(card.current.offsetHeight) })
   const cardAt = () => {
     const zoneGoal = zone.polygon.map(projectGoal)
     const marker = (d: Device): Rect => {
@@ -92,7 +107,9 @@ export function MapView({ insets, onAddContext }: { insets: Insets; onAddContext
       ],
     })
   }
-  const spot = cam && selected ? cardAt() : null
+  const spot = cam && selected && !narrow ? cardAt() : null
+  // Too small for full labels: names stay on the circles, the rest is in the details.
+  const crowded = narrow && (cam?.k ?? 1) < 0.6
   const scale = scaleBar(cam?.k ?? 1)
 
   return (
@@ -121,7 +138,7 @@ export function MapView({ insets, onAddContext }: { insets: Insets; onAddContext
               strokeWidth={zoneOn ? 2.5 : 1.75}
               strokeDasharray="9 6"
             />
-            {route && <RouteLayer route={route} execution={state.execution} project={project} />}
+            {route && <RouteLayer small={crowded} route={route} execution={state.execution} project={project} />}
             {link && !route && (
               <path d={toPath([link.a, link.b])} stroke={COLORS.ink} strokeOpacity="0.7" strokeWidth="1.5" strokeDasharray="3 5" fill="none" />
             )}
@@ -133,12 +150,12 @@ export function MapView({ insets, onAddContext }: { insets: Insets; onAddContext
             className="absolute left-0 top-0 whitespace-nowrap rounded-md bg-label px-2.5 py-1 text-[13px] font-semibold text-zone"
           >
             {zone.name}
-            {route && state.draft && (
+            {route && state.draft && !crowded && (
               <span className="ml-2 font-normal tabular-nums text-ink">{state.execution.phase === 'idle' || state.execution.phase === 'scheduled' ? formatStart(state.draft.startTime, now) : PHASE_LABEL[state.execution.phase]} · {MODE_LABEL[state.draft.mode]}</span>
             )}
           </button>
 
-          {link && !route && (
+          {link && !route && !narrow && (
             <span
               style={{ transform: `translate(${(link.a.x + link.b.x) / 2}px, ${(link.a.y + link.b.y) / 2}px) translate(-50%, -50%)` }}
               className="pointer-events-none absolute left-0 top-0 rounded bg-panel px-1.5 py-0.5 text-xs tabular-nums"
@@ -155,6 +172,7 @@ export function MapView({ insets, onAddContext }: { insets: Insets; onAddContext
                 device={d}
                 connection={connectionOf(state, d)}
                 tag={mapTag(state, d)}
+                crowded={crowded}
                 assigned={state.draft?.deviceId === d.id}
                 flight={state.draft?.deviceId === d.id ? state.execution : null}
                 at={project(d.position)}
@@ -177,18 +195,28 @@ export function MapView({ insets, onAddContext }: { insets: Insets; onAddContext
             </div>
           )}
 
-          <div className="surface absolute bottom-4 flex flex-col rounded-lg" style={{ right: insets.right }}>
+          {docked && selected && (
+            <div ref={card} className="absolute inset-x-2 z-10 cursor-default" onPointerDown={(e) => e.stopPropagation()} style={{ bottom: panels.bottom }}>
+              <DetailCard key={selected.id} target={selected} onAdd={onAddContext} />
+            </div>
+          )}
+
+          {/* Phones: a row above the sheet, on the left where the overview is empty. Gone when the sheet covers the map. */}
+          <div
+            className={`surface absolute flex rounded-lg ${narrow ? `left-2 ${sheet === 'full' ? 'hidden' : ''}` : 'bottom-4 flex-col'}`}
+            style={narrow ? { bottom: insets.bottom } : { right: insets.right }}
+          >
             <MapButton label="放大" icon={ICONS.plus} onClick={() => zoomAt(1.35)} />
             <MapButton label="缩小" icon={ICONS.minus} onClick={() => zoomAt(1 / 1.35)} />
             <MapButton label="回到全局视图" icon={ICONS.fit} onClick={home} />
           </div>
 
-          <div className="pointer-events-none absolute bottom-4 left-4 flex items-end gap-4 text-xs text-muted">
-            <div>
+          <div className="pointer-events-none absolute bottom-4 left-4 flex items-end gap-4 text-xs text-muted max-md:bottom-auto max-md:left-3 max-md:top-[70px] max-md:text-[11px] max-md:leading-4">
+            <div className="max-md:hidden">
               <span className="tabular-nums">{scale.m} m</span>
               <div className="mt-1 h-1.5 border border-t-0 border-muted" style={{ width: scale.px }} />
             </div>
-            <span>↑ 北</span>
+            <span className="max-md:hidden">↑ 北</span>
             <span>示意底图，数据为模拟</span>
           </div>
         </>
@@ -206,9 +234,14 @@ const outline = (assigned: boolean, active: boolean) =>
     .map((x) => { const [color, spread] = x.split(' '); return `0 0 0 ${spread} ${color}` })
     .join(', ') || undefined
 
-function DeviceMarker(p: { device: Device; connection: ReturnType<typeof connectionOf>; tag: ReturnType<typeof mapTag>; assigned: boolean; flight: Execution | null; at: Point; dimmed: boolean; active: boolean; pulse: number | null; onClick: () => void }) {
+function DeviceMarker(p: { device: Device; connection: ReturnType<typeof connectionOf>; tag: ReturnType<typeof mapTag>; assigned: boolean; flight: Execution | null; at: Point; dimmed: boolean; active: boolean; crowded: boolean; pulse: number | null; onClick: () => void }) {
   const { device: d } = p
   const moving = p.flight?.phase === 'transit' || p.flight?.phase === 'inspecting'
+  const plain = p.crowded && !p.active
+  // On a crowded phone map only the task that runs, or the device being looked at, keeps its tag.
+  const tag = p.tag && p.crowded
+    ? p.active || (p.assigned && p.flight?.phase !== 'idle') ? { ...p.tag, text: p.tag.text.replace('本次任务 · ', '') } : null
+    : p.tag
   const ring = (p.dimmed ? RING_DIM : RING)[p.connection]
   return (
     <button
@@ -230,16 +263,16 @@ function DeviceMarker(p: { device: Device; connection: ReturnType<typeof connect
       </span>
       {/* One label only while flying, so it covers as little of the route as possible. */}
       {!moving && <span className="flex items-center gap-1.5 whitespace-nowrap rounded-md bg-label px-2 py-1 text-xs">
-        <Connection device={d} />
-        <Battery device={d} />
+        {!plain && <Connection device={d} />}
+        <Battery device={d} short={p.crowded} />
       </span>}
-      {p.tag && <span className={`${moving ? '' : '-mt-1'} whitespace-nowrap px-2 py-1 text-xs font-medium ${TAG[p.tag.tone]}`}>{p.tag.text}</span>}
+      {tag && <span className={`${moving ? '' : '-mt-1'} whitespace-nowrap px-2 py-1 text-xs font-medium ${TAG[tag.tone]}`}>{tag.text}</span>}
     </button>
   )
 }
 
 const MapButton = ({ label, icon, onClick }: { label: string; icon: string; onClick: () => void }) => (
-  <button aria-label={label} title={label} onClick={onClick} className="flex h-9 w-9 items-center justify-center border-line text-muted hover:text-ink [&:not(:first-child)]:border-t">
+  <button aria-label={label} title={label} onClick={onClick} className="flex h-9 w-9 items-center justify-center border-line text-muted hover:text-ink max-md:h-11 max-md:w-11 md:[&:not(:first-child)]:border-t max-md:[&:not(:first-child)]:border-l">
     <Icon d={icon} />
   </button>
 )

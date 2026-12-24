@@ -5,7 +5,7 @@ import type { Execution, Point, Route } from '@/types/schema'
 const points = (pts: Point[]) => pts.map((p) => `${p.x},${p.y}`).join(' ')
 
 /** Planned route in white, flown part in green. After a lost link the rest turns dashed and dim. */
-export function RouteLayer({ route, execution, project }: { route: Route; execution: Execution; project: (p: Point) => Point }) {
+export function RouteLayer({ route, execution, project, small }: { route: Route; execution: Execution; project: (p: Point) => Point; /** Zoomed out on a phone. */ small: boolean }) {
   const path = route.path.map(project)
   const legs = path.slice(1).map((b, i) => ({ a: path[i], b }))
   const { progress, phase } = execution
@@ -36,15 +36,15 @@ export function RouteLayer({ route, execution, project }: { route: Route; execut
         // Label sits left of the marker: the device's own labels are below it at launch.
         <g transform={`translate(${takeoff.x} ${takeoff.y})`}>
           <circle r="5.5" fill={COLORS.label} stroke={COLORS.muted} strokeWidth="2" />
-          <text x="-26" dy="4" textAnchor="end" fontSize="12" fill={COLORS.muted} stroke={COLORS.label} strokeWidth="3" paintOrder="stroke">起飞点</text>
+          <text x={small ? 0 : -26} dy={small ? -26 : 4} textAnchor={small ? 'middle' : 'end'} fontSize="12" fill={COLORS.muted} stroke={COLORS.label} strokeWidth="3" paintOrder="stroke">起飞点</text>
         </g>
       )}
       {route.waypoints.map((w, i) => {
         const p = project(w)
         return (
           <g key={i} transform={`translate(${p.x} ${p.y})`}>
-            <circle r="10.5" fill={i < reached ? COLORS.ok : interrupted ? PORT.plannedDim : COLORS.ink} stroke={COLORS.label} strokeWidth="2" />
-            <text textAnchor="middle" dy="4" fontSize="11.5" fontWeight="700" fill={COLORS.label}>{i + 1}</text>
+            <circle r={small ? 7.5 : 10.5} fill={i < reached ? COLORS.ok : interrupted ? PORT.plannedDim : COLORS.ink} stroke={COLORS.label} strokeWidth="2" />
+            <text textAnchor="middle" dy={small ? 3.2 : 4} fontSize={small ? 9 : 11.5} fontWeight="700" fill={COLORS.label}>{i + 1}</text>
           </g>
         )
       })}

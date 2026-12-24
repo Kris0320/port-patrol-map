@@ -141,7 +141,7 @@ export type AppState = {
   dropped: Device['id'] | null
   messages: ChatMessage[]
   pending: boolean
-  /** One-shot camera command. The nonce lets the same target be focused twice. */
-  focus: { target: EntityRef; nonce: number } | null
+  /** One-shot camera command. The nonce lets the same target be focused twice. `tap` = the user pointed at it, not a reply. */
+  focus: { target: EntityRef; nonce: number; tap: boolean } | null
   seq: number
 }

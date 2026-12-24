@@ -1,20 +1,21 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Point } from '@/types/schema'
 
 export type Camera = { x: number; y: number; k: number }
 export type Insets = { top: number; right: number; bottom: number; left: number }
 type Box = { x0: number; y0: number; x1: number; y1: number }
 
-const MIN = 0.35
 const MAX = 3
 const HOME: Box = { x0: 110, y0: 120, x1: 1330, y1: 890 }
-const clampK = (k: number) => Math.min(MAX, Math.max(MIN, k))
+/** Phones: exactly the three devices and the zone, with room in pixels for their labels. */
+const PHONE_HOME: Box = { x0: 420, y0: 206, x1: 1216, y1: 792 }
+const PHONE_LABELS: Insets = { top: 38, right: 44, bottom: 56, left: 52 }
 
 /**
  * Pan / zoom / fly-to. The camera centre maps to the middle of the area that
  * the floating panels leave free, so a focused object is never hidden behind one.
  */
-export function useCamera(insets: Insets) {
+export function useCamera(insets: Insets, phone: boolean) {
   const ref = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ w: 0, h: 0 })
   const [cam, setCam] = useState<Camera | null>(null)
@@ -31,13 +32,23 @@ export function useCamera(insets: Insets) {
 
   const free = { w: size.w - insets.left - insets.right, h: size.h - insets.top - insets.bottom }
   const center = { x: insets.left + free.w / 2, y: insets.top + free.h / 2 }
-  const env = useRef({ free, center, insets, size })
-  env.current = { free, center, insets, size }
+  const env = useRef({ free, center, insets, size, phone })
+  env.current = { free, center, insets, size, phone }
+  const clampK = useCallback((k: number) => Math.min(MAX, Math.max(env.current.phone ? 0.12 : 0.35, k)), [])
 
   const fitted = useCallback((b: Box): Camera => {
     const { free } = env.current
     return { x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2, k: clampK(Math.min(free.w / (b.x1 - b.x0), free.h / (b.y1 - b.y0))) }
-  }, [])
+  }, [clampK])
+
+  const overview = useCallback((): Camera => {
+    const { free, phone } = env.current
+    if (!phone) return fitted(HOME)
+    const b = PHONE_HOME
+    const l = PHONE_LABELS
+    const k = clampK(Math.min((free.w - l.left - l.right) / (b.x1 - b.x0), (free.h - l.top - l.bottom) / (b.y1 - b.y0)))
+    return { x: (b.x0 + b.x1) / 2 - (l.left - l.right) / 2 / k, y: (b.y0 + b.y1) / 2 - (l.top - l.bottom) / 2 / k, k }
+  }, [fitted, clampK])
 
   const flyTo = useCallback((to: Camera) => {
     cancelAnimationFrame(raf.current)
@@ -55,7 +66,7 @@ export function useCamera(insets: Insets) {
   }, [set])
 
   const flyToBox = useCallback((b: Box) => { touched.current = true; flyTo(fitted(b)) }, [flyTo, fitted])
-  const home = useCallback(() => { touched.current = false; flyTo(fitted(HOME)) }, [flyTo, fitted])
+  const home = useCallback(() => { touched.current = false; flyTo(overview()) }, [flyTo, overview])
 
   /** True if a world box plus its labels (extra pixels around it) lies fully inside the free area. */
   const shows = useCallback((b: Box, label: Insets) => {
@@ -82,7 +93,7 @@ export function useCamera(insets: Insets) {
     const wy = (p.y - center.y) / c.k + c.y
     goal.current = { x: wx - (p.x - center.x) / k, y: wy - (p.y - center.y) / k, k }
     set(goal.current)
-  }, [set])
+  }, [set, clampK])
 
   useEffect(() => {
     const el = ref.current!
@@ -94,9 +105,22 @@ export function useCamera(insets: Insets) {
   // Keep the overview fitted until the user moves the map themselves.
   useEffect(() => {
     if (!size.w) return
-    if (!camRef.current) set((goal.current = fitted(HOME)))
-    else if (!touched.current) flyTo(fitted(HOME))
-  }, [size.w, size.h, insets.right, fitted, flyTo, set])
+    if (!camRef.current) set((goal.current = overview()))
+    else if (!touched.current) flyTo(overview())
+  }, [size.w, size.h, insets.right, phone, overview, flyTo, set])
+
+  // Phones: the free area changes with the sheet. Start from what is on screen now, so the map glides instead of jumping.
+  const before = useRef(center)
+  useLayoutEffect(() => {
+    const from = before.current
+    before.current = center
+    const c = camRef.current
+    if (!phone || !c || (from.x === center.x && from.y === center.y)) return
+    const to = goal.current!
+    set({ ...c, x: c.x + (center.x - from.x) / c.k, y: c.y + (center.y - from.y) / c.k })
+    flyTo(touched.current ? to : overview())
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phone, center.x, center.y, free.h, overview, flyTo, set])
 
   useEffect(() => {
     const el = ref.current!
@@ -110,10 +134,25 @@ export function useCamera(insets: Insets) {
     // Capture only after real movement, so clicks still reach markers.
     let last: Point | null = null
     let dragging = false
+    // Two fingers: zoom around the point between them.
+    const fingers = new Map<number, Point>()
+    const spread = () => { const [a, b] = [...fingers.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y), at: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } } }
     const down = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') fingers.set(e.pointerId, { x: e.clientX, y: e.clientY })
       if (e.button === 0) { last = { x: e.clientX, y: e.clientY }; dragging = false }
     }
     const move = (e: PointerEvent) => {
+      if (fingers.size === 2 && fingers.has(e.pointerId)) {
+        const was = spread().d
+        fingers.set(e.pointerId, { x: e.clientX, y: e.clientY })
+        const { d, at } = spread()
+        const r = el.getBoundingClientRect()
+        dragging = true
+        last = null
+        if (was > 0) zoomAt(d / was, { x: at.x - r.left, y: at.y - r.top })
+        return
+      }
+      if (fingers.has(e.pointerId)) fingers.set(e.pointerId, { x: e.clientX, y: e.clientY })
       if (!last || !camRef.current) return
       const dx = e.clientX - last.x
       const dy = e.clientY - last.y
@@ -125,7 +164,7 @@ export function useCamera(insets: Insets) {
       goal.current = { ...c, x: Math.min(1700, Math.max(-100, c.x - dx / c.k)), y: Math.min(1100, Math.max(-100, c.y - dy / c.k)) }
       set(goal.current)
     }
-    const up = () => { last = null }
+    const up = (e: PointerEvent) => { fingers.delete(e.pointerId); last = null }
     const click = (e: MouseEvent) => { if (dragging) { e.stopPropagation(); dragging = false } }
     el.addEventListener('pointerdown', down)
     el.addEventListener('pointermove', move)
@@ -150,5 +189,5 @@ export function useCamera(insets: Insets) {
   /** Same, for where the camera will be after the current flight. */
   const projectGoal = view(goal.current)
 
-  return { ref, cam, size, center, project, projectGoal, flyTo, flyToBox, shows, home, zoomAt }
+  return { ref, cam, goal, size, center, project, projectGoal, flyTo, flyToBox, shows, home, zoomAt }
 }

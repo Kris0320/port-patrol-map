@@ -1,10 +1,12 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
+import { ScenarioSwitch } from '@/components/shell/ScenarioSwitch'
+import type { Sheet } from '@/components/shell/useSheet'
 import { STYLE } from '@/components/styles'
 import { ICONS, Icon } from '@/components/ui'
 import { PROMPTS } from '@/data/seed'
-import { groupChat } from '@/lib/record'
+import { groupChat, isEvent } from '@/lib/record'
 import { refName } from '@/lib/rules'
 import { useStore } from '@/lib/store'
 import type { AppState } from '@/types/schema'
@@ -27,7 +29,10 @@ function suggestion(s: AppState): string | null {
  * Keeps the newest message fully visible, also when it grows or the status panel above changes height.
  * Scrolling up stops this until something new arrives.
  */
-function useStickToEnd() {
+/** `atStart`: stay at the top instead, where the first prompts are. */
+function useStickToEnd(atStart: boolean) {
+  const start = useRef(atStart)
+  start.current = atStart
   const scroller = useRef<HTMLDivElement>(null)
   const content = useRef<HTMLDivElement>(null)
   const stick = useRef(true)
@@ -47,7 +52,7 @@ function useStickToEnd() {
   }, [])
 
   useEffect(() => {
-    const ro = new ResizeObserver(() => { if (stick.current) toEnd() })
+    const ro = new ResizeObserver(() => { if (start.current) scroller.current!.scrollTop = 0; else if (stick.current) toEnd() })
     ro.observe(scroller.current!)
     ro.observe(content.current!)
     return () => ro.disconnect()
@@ -56,10 +61,14 @@ function useStickToEnd() {
   return { scroller, content, onScroll, toEnd }
 }
 
-export function ChatPanel({ inputRef, onCollapse }: { inputRef: RefObject<HTMLTextAreaElement>; onCollapse: () => void }) {
+/** Touch targets on phones. */
+const TOUCH = 'max-md:h-11 max-md:min-w-11 max-md:justify-center'
+
+/** A panel on the right; on phones a sheet at the bottom, sized by `sheet`. */
+export function ChatPanel({ inputRef, onCollapse, sheet }: { inputRef: RefObject<HTMLTextAreaElement>; onCollapse: () => void; sheet: Sheet }) {
   const { state, dispatch, send } = useStore()
   const [text, setText] = useState('')
-  const { scroller, content, onScroll, toEnd } = useStickToEnd()
+  const { scroller, content, onScroll, toEnd } = useStickToEnd(sheet.narrow && state.messages.length === 0)
 
   useEffect(() => {
     toEnd()
@@ -76,29 +85,57 @@ export function ChatPanel({ inputRef, onCollapse }: { inputRef: RefObject<HTMLTe
     inputRef.current?.focus()
   }
   const empty = state.messages.length === 0
+  const peek = sheet.level === 'peek'
+  const full = sheet.level === 'full'
+  // Out of reach while the sheet is down, also for the keyboard and screen readers.
+  const shut = peek && !sheet.dragging ? 'max-md:invisible' : ''
 
   return (
-    <section aria-label="巡检助手" className="surface absolute bottom-4 right-4 top-20 z-10 flex w-[392px] flex-col rounded-2xl">
-      <header className="flex items-center gap-1 border-b border-line px-4 py-2.5">
+    <section
+      aria-label="巡检助手"
+      style={sheet.style}
+      className={`surface absolute bottom-4 right-4 top-20 z-10 flex w-[392px] flex-col rounded-2xl max-md:inset-x-0 max-md:bottom-0 max-md:top-auto max-md:h-1/2 max-md:w-full max-md:overflow-hidden max-md:rounded-b-none max-md:border-x-0 max-md:border-b-0 max-md:pb-[env(safe-area-inset-bottom)] ${sheet.dragging ? '' : 'max-md:transition-[height] max-md:duration-200'}`}
+    >
+      <div ref={sheet.headRef} className="max-md:shrink-0 max-md:cursor-grab max-md:touch-none max-md:select-none">
+      <button
+        aria-label={peek ? '展开对话' : '收起对话'}
+        onClick={() => sheet.manual(peek ? 'half' : 'peek')}
+        className="flex h-4 w-full items-end justify-center md:hidden"
+      >
+        <span className="h-1 w-9 rounded-full bg-edge" />
+      </button>
+      <header className="flex items-center gap-1 border-b border-line px-4 py-2.5 max-md:py-0 max-md:pr-1.5">
         <h2 className="flex-1 text-[15px] font-semibold">巡检助手</h2>
         {!empty && (
-          <button onClick={() => dispatch({ type: 'reset' })} className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs text-muted hover:bg-raised hover:text-ink">
+          <button onClick={() => dispatch({ type: 'reset' })} className={`flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs text-muted hover:bg-raised hover:text-ink ${TOUCH}`}>
             <Icon d={ICONS.reset} size={13} />重新开始
           </button>
         )}
-        <button aria-label="收起对话" title="收起对话" onClick={onCollapse} className="rounded-lg p-2 text-muted hover:bg-raised hover:text-ink">
+        <button aria-label="收起对话" title="收起对话" onClick={onCollapse} className="rounded-lg p-2 text-muted hover:bg-raised hover:text-ink max-md:hidden">
           <Icon d={ICONS.panel} />
         </button>
+        {([['降低对话', ICONS.down, peek, full ? 'half' : 'peek'], ['升高对话', ICONS.up, full, peek ? 'half' : 'full']] as const).map(([label, icon, off, to]) => (
+          <button key={label} aria-label={label} disabled={off} onClick={() => sheet.manual(to)} className="flex h-11 w-11 items-center justify-center rounded-lg text-muted disabled:opacity-30 md:hidden">
+            <Icon d={icon} size={18} />
+          </button>
+        ))}
       </header>
 
-      <MissionPanel />
+      <MissionPanel compact={!peek} />
+      </div>
 
-      <div ref={scroller} onScroll={onScroll} className="thin-scroll min-h-0 flex-1 overflow-y-auto" aria-live="polite">
-        <div ref={content} className="flex flex-col gap-4 px-4 pb-5 pt-4">
+      <div ref={scroller} onScroll={onScroll} className={`thin-scroll min-h-0 flex-1 overflow-y-auto max-md:overscroll-contain ${shut}`} aria-live="polite">
+        <div ref={content} className="flex flex-col gap-4 px-4 pb-5 pt-4 max-md:gap-3 max-md:pt-3">
+        {!state.messages.some(isEvent) && (
+          <div className="flex items-center justify-between gap-3 md:hidden">
+            <span className="whitespace-nowrap text-[13px] text-muted">演示场景</span>
+            <div className="w-52"><ScenarioSwitch /></div>
+          </div>
+        )}
         {empty && (
-          <div className="space-y-3">
+          <div className="space-y-3 max-md:space-y-2">
             <p className="text-sm leading-relaxed text-muted">说出要巡检的区域和选设备的条件，我来筛选并准备任务。下发前都由你确认。</p>
-            <h3 className="pt-2 text-[13px] text-muted">你可以这样问</h3>
+            <h3 className="pt-2 text-[13px] max-md:pt-0 text-muted">你可以这样问</h3>
             <div className="space-y-2">
               {PROMPTS.map((p) => <PromptOption key={p} text={p} onSend={send} />)}
             </div>
@@ -110,7 +147,7 @@ export function ChatPanel({ inputRef, onCollapse }: { inputRef: RefObject<HTMLTe
         </div>
       </div>
 
-      <form className="border-t border-line p-3" onSubmit={(e) => { e.preventDefault(); submit(text) }}>
+      <form className={`border-t border-line p-3 max-md:p-2 ${shut}`} onSubmit={(e) => { e.preventDefault(); submit(text) }}>
         {/* Only the text field lights up the frame, so there is never a second blue outline. */}
         <div className="rounded-xl border border-edge bg-field p-1.5 pl-3 has-[textarea:focus]:border-zone has-[textarea:focus]:shadow-[0_0_0_1px_theme(colors.zone)]">
           {state.context.length > 0 && (
@@ -118,7 +155,7 @@ export function ChatPanel({ inputRef, onCollapse }: { inputRef: RefObject<HTMLTe
               {state.context.map((c) => (
                 <span key={c.id} className={`flex items-center whitespace-nowrap rounded-md pl-2 text-[13px] ${STYLE.selected}`}>
                   @{refName(c)}
-                  <button type="button" aria-label={`移除${refName(c)}`} onClick={() => dispatch({ type: 'removeContext', target: c })} className="p-1.5 hover:text-white">
+                  <button type="button" aria-label={`移除${refName(c)}`} onClick={() => dispatch({ type: 'removeContext', target: c })} className="p-1.5 hover:text-white max-md:flex max-md:h-11 max-md:w-11 max-md:items-center max-md:justify-center">
                     <Icon d={ICONS.close} size={11} />
                   </button>
                 </span>
@@ -129,6 +166,7 @@ export function ChatPanel({ inputRef, onCollapse }: { inputRef: RefObject<HTMLTe
             <textarea
               ref={inputRef}
               rows={2}
+              onFocus={() => sheet.auto('full')}
               value={text}
               onChange={(e) => setText(e.target.value)}
               onKeyDown={(e) => {
@@ -139,14 +177,14 @@ export function ChatPanel({ inputRef, onCollapse }: { inputRef: RefObject<HTMLTe
               }}
               aria-label="输入消息"
               placeholder={hint ?? '输入巡检需求或问题'}
-              className="min-w-0 flex-1 resize-none bg-transparent py-1 text-sm leading-relaxed outline-none placeholder:text-faint focus-visible:outline-none"
+              className="min-w-0 flex-1 resize-none bg-transparent py-1 text-sm leading-relaxed outline-none max-md:h-11 max-md:py-2.5 max-md:text-base max-md:leading-6 placeholder:text-faint focus-visible:outline-none"
             />
             {hint && !text && (
-              <button type="button" title="按键盘 → 也可以填入" onClick={fill} className="flex h-8 items-center gap-1 whitespace-nowrap rounded-lg px-2 text-[13px] text-muted hover:bg-raised hover:text-ink">
+              <button type="button" title="按键盘 → 也可以填入" onClick={fill} className={`flex h-8 items-center gap-1 whitespace-nowrap rounded-lg px-2 text-[13px] text-muted hover:bg-raised hover:text-ink ${TOUCH}`}>
                 <Icon d={ICONS.arrow} size={13} />填入
               </button>
             )}
-            <button aria-label="发送" disabled={!text.trim() || state.pending} className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${STYLE.primary}`}>
+            <button aria-label="发送" disabled={!text.trim() || state.pending} className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg max-md:h-11 max-md:w-11 ${STYLE.primary}`}>
               <Icon d={ICONS.send} />
             </button>
           </div>

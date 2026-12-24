@@ -39,10 +39,10 @@ function Step({ message: m, last }: { message: EventMessage; last: boolean }) {
         )}
         {status === 'lost' && (
           <div className="mt-3 flex gap-2">
-            <button onClick={() => dispatch({ type: 'reconnect' })} className={`h-10 flex-1 rounded-lg text-sm font-semibold ${STYLE.primary}`}>
+            <button onClick={() => dispatch({ type: 'reconnect' })} className={`h-10 max-md:h-11 flex-1 rounded-lg text-sm font-semibold ${STYLE.primary}`}>
               尝试重连
             </button>
-            <button onClick={() => dispatch({ type: 'endTask' })} className={`h-10 rounded-lg px-3 text-sm ${STYLE.secondary}`}>
+            <button onClick={() => dispatch({ type: 'endTask' })} className={`h-10 max-md:h-11 rounded-lg px-3 text-sm ${STYLE.secondary}`}>
               结束任务并记录断点
             </button>
           </div>

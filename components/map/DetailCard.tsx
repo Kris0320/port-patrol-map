@@ -23,14 +23,14 @@ export function DetailCard({ target, onAdd }: { target: EntityRef; onAdd: () => 
   const ys = state.zone.polygon.map((p) => p.y)
 
   return (
-    <div className="surface rise w-60 rounded-xl p-3.5">
-      <div className="mb-2.5 flex items-center justify-between">
+    <div className="surface rise w-60 rounded-xl p-3.5 max-md:w-full max-md:px-3.5 max-md:py-2.5">
+      <div className="mb-2.5 flex items-center justify-between max-md:mb-0">
         <h2 className="text-[15px] font-semibold">{device?.name ?? state.zone.name}</h2>
-        <button aria-label="关闭详情" className="-m-1.5 rounded p-1.5 text-muted hover:text-ink" onClick={() => dispatch({ type: 'select', target: null })}>
+        <button aria-label="关闭详情" className="-m-1.5 rounded p-1.5 text-muted hover:text-ink max-md:-my-1.5 max-md:-mr-3 max-md:p-[15px]" onClick={() => dispatch({ type: 'select', target: null })}>
           <Icon d={ICONS.close} size={14} />
         </button>
       </div>
-      <dl className="space-y-1.5">
+      <dl className="space-y-1.5 max-md:grid max-md:grid-cols-2 max-md:gap-x-5 max-md:gap-y-1 max-md:space-y-0">
         {device ? (
           <>
             <Row label="连接"><Connection device={device} /></Row>
@@ -46,11 +46,11 @@ export function DetailCard({ target, onAdd }: { target: EntityRef; onAdd: () => 
           </>
         )}
       </dl>
-      {note && <p className="mt-2.5 border-t border-line pt-2.5 text-[13px] leading-relaxed">{note}</p>}
+      {note && <p className="mt-2.5 border-t border-line pt-2.5 text-[13px] leading-relaxed max-md:mt-2 max-md:pt-2 max-md:leading-snug">{note}</p>}
       <button
         disabled={added}
         onClick={() => { dispatch({ type: 'addContext', target }); onAdd() }}
-        className={`mt-3 w-full rounded-lg py-2 text-[13px] font-medium ${STYLE.secondary}`}
+        className={`mt-3 w-full rounded-lg py-2 text-[13px] font-medium max-md:mt-2 max-md:h-11 ${STYLE.secondary}`}
       >
         {added ? '已加入对话' : '加入对话'}
       </button>

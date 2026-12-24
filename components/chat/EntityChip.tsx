@@ -13,7 +13,7 @@ export function EntityChip({ target }: { target: EntityRef }) {
     <button
       title="在地图中定位"
       onClick={() => dispatch({ type: 'focus', target })}
-      className={`group inline-flex items-baseline gap-1 whitespace-nowrap rounded font-medium ${STYLE.link}`}
+      className={`group relative inline-flex max-md:after:absolute max-md:after:-inset-x-1 max-md:after:-inset-y-2.5 items-baseline gap-1 whitespace-nowrap rounded font-medium ${STYLE.link}`}
     >
       <span className="self-center"><Icon d={ICONS[target.kind]} size={14} /></span>
       <span className="underline decoration-zone/60 decoration-1 underline-offset-[3px] group-hover:decoration-current">{refName(target)}</span>
