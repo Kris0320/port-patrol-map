@@ -73,3 +73,36 @@ export function placeCard(anchor: Rect, card: { w: number; h: number }, free: Re
   }
   return best!
 }
+
+/** Half the device circle plus the gap to its label. */
+export const LABEL_GAP = 25
+const FAR = 100
+
+/**
+ * Where a device label goes: centred below its circle, moved sideways only as far as needed to stay
+ * in view and off everything in `blocks` (waypoint numbers, other labels, other devices). If below
+ * has no room it goes above, then beside the circle, then further below or above: on a small map the
+ * numbers are too close together for a label between them. With no clear spot, the one that covers least.
+ */
+export function placeLabel(at: Point, size: { w: number; h: number }, free: Rect, blocks: Rect[]): Rect {
+  const { w, h } = size
+  const cost = (r: Rect) => blocks.reduce((sum, b) => sum + overlap(r, b), 0) + w * h - overlap(r, free)
+  let best: Rect | null = null
+  let least = Infinity
+  const clear = (x: number, y: number) => {
+    const r = { x, y, w, h }
+    const c = cost(r)
+    if (c < least - 0.5) { least = c; best = r }
+    return c < 0.5
+  }
+  const reach = w / 2 + 16
+  const row = (y: number) => {
+    for (let d = 0; d <= reach; d++) if (clear(at.x - w / 2 + d, y) || clear(at.x - w / 2 - d, y)) return true
+    return false
+  }
+  if (row(at.y + LABEL_GAP) || row(at.y - LABEL_GAP - h)) return best!
+  for (const x of [at.x + LABEL_GAP + 3, at.x - LABEL_GAP - 3 - w])
+    for (let d = 0; d <= h; d++) if (clear(x, at.y - h / 2 + d) || clear(x, at.y - h / 2 - d)) return best!
+  for (let d = 4; d <= FAR; d += 4) if (row(at.y + LABEL_GAP + d) || row(at.y - LABEL_GAP - h - d)) return best!
+  return best!
+}

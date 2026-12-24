@@ -73,7 +73,7 @@ const shot = async (name) => {
   // Berth names must stay readable: no device marker or label may cover them.
   const covered = await run(`(() => {
     const names = [...document.querySelectorAll('svg text')].filter((t) => t.textContent.includes('泊位'))
-    const labels = [...document.querySelectorAll('[data-device] > span')]
+    const labels = [...document.querySelectorAll('[data-device] > span:first-child, [data-label] > span')]
     return names.flatMap((t) => labels.filter((l) => { const a = t.getBoundingClientRect(), b = l.getBoundingClientRect(); return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom }).map((l) => t.textContent + ' / ' + l.textContent)).join(', ')
   })()`)
   if (covered) errors.push(`${name}: berth name covered (${covered})`)
@@ -88,7 +88,7 @@ const shot = async (name) => {
 const parts = {
   async plan() {
     await shot('01-initial')
-    await click('header button', 'B设备B')
+    await click('header button', '设备B')
     await click('button', '加入对话')
     await shot('02-device-detail-and-context')
     await click('button', '移除设备B', 200)
@@ -185,7 +185,7 @@ parts.prompts = async () => {
   await restart()
   await click('button', 'A区', 300)
   await click('button', '加入对话', 200)
-  for (const d of ['C', 'B', 'A']) { await click('header button', `${d}设备${d}`, 300); await click('button', '加入对话', 200) }
+  for (const d of ['C', 'B', 'A']) { await click('header button', `设备${d}`, 300); await click('button', '加入对话', 200) }
   await wait(800)
   await shot('27-several-objects')
   await click('form button', '填入', 200)

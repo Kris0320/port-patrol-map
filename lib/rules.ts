@@ -158,8 +158,8 @@ export function mapTag(s: AppState, d: Device): { text: string; tone: 'ok' | 'wa
   const v = checkDevice(d, minBattery)
   const why = v.code === 'offline' ? '离线' : belowLabel(d, minBattery)
   if (s.draft?.deviceId === d.id)
-    return v.eligible ? { text: '本次任务 · 符合条件', tone: 'muted' } : { text: `本次任务 · 不能执行：${why}`, tone: 'warn' }
-  if (v.eligible) return { text: '符合条件', tone: 'muted' }
+    return v.eligible ? { text: '本次任务 · 符合条件', tone: 'ok' } : { text: `本次任务 · 不能执行：${why}`, tone: 'warn' }
+  if (v.eligible) return { text: '符合条件', tone: 'ok' }
   return v.code === 'offline' ? null : { text: why, tone: 'muted' } // "offline" is already on the label
 }
 

@@ -30,11 +30,11 @@ export function TopBar({ onNotes }: { onNotes: () => void }) {
               onClick={() => dispatch({ type: 'focus', target: { kind: 'device', id: d.id } })}
               className="flex h-10 items-center gap-1.5 whitespace-nowrap rounded-lg px-1.5 text-[13px] hover:bg-raised max-[999px]:px-1 min-[1200px]:gap-2 min-[1200px]:px-2"
             >
-              <span aria-hidden className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 bg-label text-[11.5px] font-bold ${RING[connectionOf(state, d)]}`}>
-                {d.id}
+              <span aria-hidden className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 bg-label max-[899px]:hidden ${RING[connectionOf(state, d)]}`}>
+                <Icon d={ICONS.device} size={13} stroke={1.5} />
               </span>
-              {/* Portrait tablets: the letter in the circle is enough to see, the name stays for screen readers. */}
-              <span className="font-medium max-[899px]:sr-only">{d.name}</span>
+              {/* Portrait tablets have no room for both, so the icon goes and the name stays. */}
+              <span className="font-medium">{d.name}</span>
               <Connection device={d} dot={false} />
               <Battery device={d} foldBelow1280 />
             </button>

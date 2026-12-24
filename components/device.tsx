@@ -7,10 +7,10 @@ import type { Device } from '@/types/schema'
 const DOT = { online: 'bg-ok', lost: 'bg-danger' }
 const WORD = { online: '', offline: 'text-off', lost: 'text-danger' }
 
-/** Device circle, on the map and in the top bar. Same meaning as the dot: connection only. */
-export const RING = { online: 'border-ok text-ok', offline: 'border-off border-dashed text-off', lost: 'border-danger border-dashed text-danger' }
+/** Device circle, on the map and in the top bar: a drone icon, so it says what the object is. Neutral while online: a big green circle reads as "this one fits". Only a missing connection changes its look. */
+export const RING = { online: 'border-soft text-soft', offline: 'border-off border-dashed text-off', lost: 'border-danger border-dashed text-danger' }
 /** Devices outside the task step back through a weaker circle. Their text keeps full contrast. */
-export const RING_DIM = { online: 'border-ok/60 text-ok', offline: 'border-off/70 border-dashed text-off', lost: RING.lost }
+export const RING_DIM = { online: 'border-soft/60 text-soft', offline: 'border-off/70 border-dashed text-off', lost: RING.lost }
 
 /** Six even dashes. Drawn as SVG, because Safari fits only two dashes into a CSS border this small. */
 const OfflineDot = () => (
@@ -39,13 +39,13 @@ export function useBatteryTone(device: Device) {
 
 /**
  * `short` leaves "last reported" to the gray color, the dashed circle and screen readers. For crowded phone maps only.
- * `foldBelow1280` does the same in a narrow top bar, where hovering also shows it.
+ * `foldBelow1280` does the same in a narrow top bar, where hovering also shows it. Below 900 the battery icon goes too.
  */
 export function Battery({ device: d, short, foldBelow1280 }: { device: Device; short?: boolean; foldBelow1280?: boolean }) {
   const reported = d.batterySource === 'last_reported'
   return (
     <span title={foldBelow1280 && reported ? `电量${batteryLabel(d)}` : undefined} className={`inline-flex items-center gap-1 whitespace-nowrap tabular-nums ${useBatteryTone(d)}`}>
-      <svg width="19" height="10" viewBox="0 0 19 10" aria-hidden>
+      <svg width="19" height="10" viewBox="0 0 19 10" className={foldBelow1280 ? 'max-[899px]:hidden' : ''} aria-hidden>
         <rect x="0.6" y="0.6" width="15.8" height="8.8" rx="2" fill="none" stroke="currentColor" strokeWidth="1.2" />
         <rect x="2.2" y="2.2" width={(12.6 * d.battery) / 100} height="5.6" rx="0.8" fill="currentColor" />
         <path d="M18 3.4v3.2" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />

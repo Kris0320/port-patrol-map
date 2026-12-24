@@ -1,6 +1,9 @@
 import { memo } from 'react'
 import { PORT } from '@/lib/colors'
 
+/** Device labels keep off these names. */
+export const BERTHS = [{ name: '1号泊位', x: 190, y: 800 }, { name: '2号泊位', x: 1290, y: 830 }]
+
 const BLOCK = { w: 88, h: 22 }
 
 /** Container yards: rows of blocks in groups of three, separated by service roads. */
@@ -91,8 +94,7 @@ export const BaseMap = memo(function BaseMap() {
         <text x="272" y="212">西堆场</text>
         <text x="587" y="376" fontSize="13">仓库</text>
         <text x="640" y="604">码头前沿</text>
-        <text x="190" y="800">1号泊位</text>
-        <text x="1290" y="830">2号泊位</text>
+        {BERTHS.map((b) => <text key={b.name} x={b.x} y={b.y}>{b.name}</text>)}
         <text x="700" y="800" fill={PORT.waterName}>港池</text>
       </g>
     </g>

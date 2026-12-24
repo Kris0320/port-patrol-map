@@ -30,7 +30,7 @@ export const COLORS = {
   segment: '#62656B', // chosen demo option, on a `field` track
 
   // Status: each color has a fixed use
-  ok: '#3FD28B', // device online, and task progress including the finished part; never for screening results
+  ok: '#3FD28B', // the small online dot, a device that meets the conditions, and task progress including the finished part; never a device circle
   warn: '#F2B04A',
   off: '#A3A5AA',
   danger: '#FF6B66',

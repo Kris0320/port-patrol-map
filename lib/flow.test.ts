@@ -229,6 +229,9 @@ test('battery warning follows the limit the user asked for, not a fixed level', 
   const at50 = say(initialState, SAMPLE_REQUEST)
   assert.equal(batteryLow(b(at50), at50.analysis!.minBattery), true)
   assert.equal(mapTag(at50, b(at50))!.text, '低于 50%')
+  // Green says "this one fits"; a device that does not fit stays gray.
+  assert.equal(mapTag(at50, b(at50))!.tone, 'muted')
+  assert.equal(mapTag(at50, at50.devices[0])!.tone, 'ok')
   const at30 = say(initialState, SAMPLE_REQUEST.replace('50%', '30%'))
   assert.equal(at30.analysis!.minBattery, 30)
   assert.equal(batteryLow(b(at30), 30), false)

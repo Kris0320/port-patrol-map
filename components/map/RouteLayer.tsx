@@ -4,6 +4,10 @@ import type { Execution, Point, Route } from '@/types/schema'
 
 const points = (pts: Point[]) => pts.map((p) => `${p.x},${p.y}`).join(' ')
 
+/** Where the takeoff label sits: beside the marker, or on a small map above it, then below it once the device has left. */
+export const takeoffLabel = (p: Point, small: boolean, left: boolean) =>
+  small ? { x: p.x - 20, y: p.y + (left ? 12 : -38), w: 40, h: 16 } : { x: p.x - 64, y: p.y - 8, w: 40, h: 16 }
+
 /** Planned route in white, flown part in green. After a lost link the rest turns dashed and dim. */
 export function RouteLayer({ route, execution, project, small }: { route: Route; execution: Execution; project: (p: Point) => Point; /** Zoomed out on a phone. */ small: boolean }) {
   const path = route.path.map(project)

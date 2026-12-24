@@ -7,9 +7,9 @@ type Box = { x0: number; y0: number; x1: number; y1: number }
 
 const MAX = 3
 const HOME: Box = { x0: 110, y0: 120, x1: 1330, y1: 890 }
-/** Phones: exactly the three devices and the zone, with room in pixels for their labels. */
-const PHONE_HOME: Box = { x0: 420, y0: 206, x1: 1216, y1: 792 }
-const PHONE_LABELS: Insets = { top: 38, right: 44, bottom: 56, left: 52 }
+/** Phones, and tablets with the chat open: exactly the three devices and the zone, with room in pixels for their labels. */
+const TIGHT_HOME: Box = { x0: 420, y0: 206, x1: 1216, y1: 792 }
+const TIGHT_LABELS: Insets = { top: 38, right: 44, bottom: 56, left: 52 }
 
 /**
  * Pan / zoom / fly-to. The camera centre maps to the middle of the area that
@@ -32,9 +32,10 @@ export function useCamera(insets: Insets, phone: boolean) {
 
   const free = { w: size.w - insets.left - insets.right, h: size.h - insets.top - insets.bottom }
   const center = { x: insets.left + free.w / 2, y: insets.top + free.h / 2 }
-  const env = useRef({ free, center, insets, size, phone })
-  env.current = { free, center, insets, size, phone }
-  const clampK = useCallback((k: number) => Math.min(MAX, Math.max(env.current.phone ? 0.12 : 0.35, k)), [])
+  const tight = phone || free.w < 480
+  const env = useRef({ free, center, insets, size, tight })
+  env.current = { free, center, insets, size, tight }
+  const clampK = useCallback((k: number) => Math.min(MAX, Math.max(env.current.tight ? 0.12 : 0.35, k)), [])
 
   const fitted = useCallback((b: Box): Camera => {
     const { free } = env.current
@@ -42,10 +43,10 @@ export function useCamera(insets: Insets, phone: boolean) {
   }, [clampK])
 
   const overview = useCallback((): Camera => {
-    const { free, phone } = env.current
-    if (!phone) return fitted(HOME)
-    const b = PHONE_HOME
-    const l = PHONE_LABELS
+    const { free, tight } = env.current
+    if (!tight) return fitted(HOME)
+    const b = TIGHT_HOME
+    const l = TIGHT_LABELS
     const k = clampK(Math.min((free.w - l.left - l.right) / (b.x1 - b.x0), (free.h - l.top - l.bottom) / (b.y1 - b.y0)))
     return { x: (b.x0 + b.x1) / 2 - (l.left - l.right) / 2 / k, y: (b.y0 + b.y1) / 2 - (l.top - l.bottom) / 2 / k, k }
   }, [fitted, clampK])
@@ -189,5 +190,5 @@ export function useCamera(insets: Insets, phone: boolean) {
   /** Same, for where the camera will be after the current flight. */
   const projectGoal = view(goal.current)
 
-  return { ref, cam, goal, size, center, project, projectGoal, flyTo, flyToBox, shows, home, zoomAt }
+  return { ref, tight, cam, goal, size, center, project, projectGoal, flyTo, flyToBox, shows, home, zoomAt }
 }
