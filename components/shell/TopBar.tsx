@@ -15,8 +15,8 @@ export function TopBar({ onNotes }: { onNotes: () => void }) {
       <div className="flex items-center gap-2.5">
         {/* The logo: the only light tile, so it does not look like a function. app/icon.svg is the same drawing, in colors that follow the browser. */}
         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-ink text-panel"><Icon d={ICONS.map} size={23} stroke={2} /></span>
-        {/* Same row heights as the devices on the right, so both lines sit level with theirs. No status color here: each device has its own. */}
-        <div className="flex flex-col gap-1 whitespace-nowrap">
+        {/* Same row heights as the devices on the right, so both lines sit level with theirs. No gap: the two lines then match the height of the 32px logo and circles. No status color here: each device has its own. */}
+        <div className="flex flex-col whitespace-nowrap">
           <h1 className="text-base font-bold leading-5">港区设备态势</h1>
           <p className="text-xs leading-5 tabular-nums text-muted">{fleetSummary(state.devices)}</p>
         </div>
@@ -35,7 +35,7 @@ export function TopBar({ onNotes }: { onNotes: () => void }) {
                 <span aria-hidden className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 bg-label text-[13px] font-bold ${RING[connectionOf(state, d)]}`}>
                   {d.id}
                 </span>
-                <span className="flex flex-col gap-1">
+                <span className="flex flex-col">
                   <span className="flex items-center gap-2 text-[13px] leading-5">
                     <span className="font-medium">{d.name}</span>
                     <Connection device={d} dot={false} />
