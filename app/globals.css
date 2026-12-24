@@ -17,7 +17,7 @@ body {
 }
 
 .surface {
-  background: rgb(17 26 35 / 0.96);
+  background: #111a23;
   border: 1px solid #2c3b49;
   box-shadow: 0 8px 28px rgb(0 0 0 / 0.35);
 }
