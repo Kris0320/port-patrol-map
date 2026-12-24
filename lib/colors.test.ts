@@ -52,6 +52,21 @@ test('text is at least 4.5:1', () => {
   ], 4.5)
 })
 
+test('text and lines on the map stay readable on every material', () => {
+  const ground: Record<string, string> = { land: PORT.land, road: PORT.road, building: PORT.building, red: PORT.blocks[0], blue: PORT.blocks[1], sand: PORT.blocks[2] }
+  const sea = { water: PORT.water, wave: PORT.wave }
+  check(Object.entries({ ...ground, ...sea }).flatMap(([n, bg]): Pair[] => [[`map note and scale on ${n}`, C.muted, bg], [`place name on ${n}`, PORT.name, bg]]), 4.5)
+  check(Object.entries(sea).map(([n, bg]): Pair => [`dock name on ${n}`, PORT.waterName, bg]), 4.5)
+  check(Object.entries(ground).flatMap(([n, bg]): Pair[] => {
+    const inside = blend(C.zone, bg, 0.2) // the zone is a blue layer over the ground
+    return [[`zone outline on ${n}`, C.zone, bg], [`flown route on ${n}`, C.ok, bg], [`flown route on ${n} in the zone`, C.ok, inside], [`lost device on ${n}`, C.danger, bg], [`waypoint after a lost link on ${n}`, PORT.plannedDim, inside]]
+  }), 3)
+})
+
+test('the map is clearly lighter than the panels', () => {
+  assert.ok(contrast(PORT.land, C.panel) > 1.4)
+})
+
 test('selected state, input edges and device circles are at least 3:1', () => {
   check([
     ['selected outline on card', C.zone, C.raised],

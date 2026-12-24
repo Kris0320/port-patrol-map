@@ -46,23 +46,27 @@ export const COLORS = {
 /** Secondary buttons: a thin layer of ink over whatever is behind them, so they lift off any surface by the same amount. */
 export const LIFT = { rest: 0.08, hover: 0.15, edge: 0.1 }
 
-/** Schematic port: neutral land, deep blue water. Quiet on purpose; only the place names have to be readable. */
+/**
+ * Schematic port, colored by material like a satellite photo: concrete ground, dark roads, dull containers, deep blue water.
+ * Lighter than the panels, so the map and the interface separate at first sight.
+ * Every fill stays dark enough for the small text and the lines drawn on it; colors.test.ts checks that.
+ */
 export const PORT = {
-  water: '#112234',
-  wave: '#1A2E43',
-  land: '#202123',
-  shore: '#6C7077',
-  road: '#2F3134',
-  lane: '#54575C',
-  blocks: ['#3A3C40', '#46494E', '#323438'],
-  building: '#323437',
-  buildingEdge: '#505358',
-  crane: '#72757B',
-  ship: '#2B2D30',
-  shipEdge: '#5C5F65',
-  cargo: '#404247',
-  name: '#B0B2B6',
-  waterName: '#97ABBF',
+  water: '#15344B',
+  wave: '#1D405A',
+  land: '#3B3A38',
+  shore: '#8E8D88',
+  road: '#303235',
+  lane: '#77787A',
+  blocks: ['#513F39', '#3A4650', '#49443A'],
+  building: '#45464A',
+  buildingEdge: '#7F8288',
+  crane: '#A8A498',
+  ship: '#33383E',
+  shipEdge: '#87909A',
+  cargo: '#513F39',
+  name: '#E0DFDB',
+  waterName: '#B4C6D8',
   plannedDim: '#A8AAAE',
 } as const
 
