@@ -10,7 +10,7 @@ const block = (b: NoteBlock): string => {
   if (b.kind === 'pictures') {
     const img = (i: (typeof b.items)[number]) => `![${altOf(b, i.label)}](public/notes/${i.file})`
     const caption = b.caption ? `**${b.caption}**\n\n` : ''
-    if (b.stacked) return caption + b.items.map((i) => `${i.label}\n\n${img(i)}`).join('\n\n')
+    if (b.stacked) return caption + [...b.items.map((i) => `${i.label}\n\n${img(i)}`), ...(b.note ? [b.note] : [])].join('\n\n')
     return `${caption}| ${b.items.map((i) => i.label).join(' | ')} |\n|${'---|'.repeat(b.items.length)}\n| ${b.items.map(img).join(' | ')} |`
   }
   return isHeading(b.text) ? `### ${b.text}` : b.text

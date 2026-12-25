@@ -61,6 +61,7 @@ function Block({ block: b, onZoom }: { block: NoteBlock; onZoom: (zoom: Zoom) =>
             </button>
           ))}
         </div>
+        {b.note && <p className="mt-2">{b.note}</p>}
       </figure>
     )
   }

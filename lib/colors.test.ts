@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import test from 'node:test'
-import { COLORS as C, LIFT, PORT, blend, contrast } from './colors'
+import { COLORS as C, FAINT, LIFT, PORT, ZONE_FILL, blend, contrast } from './colors'
 
 type Pair = [name: string, a: string, b: string]
 const check = (pairs: Pair[], min: number) => {
@@ -61,9 +61,20 @@ test('text and lines on the map stay readable on every material', () => {
   check(Object.entries({ ...ground, ...sea }).flatMap(([n, bg]): Pair[] => [[`map note and scale on ${n}`, C.muted, bg], [`place name on ${n}`, PORT.name, bg]]), 4.5)
   check(Object.entries(sea).map(([n, bg]): Pair => [`dock name on ${n}`, PORT.waterName, bg]), 4.5)
   check(Object.entries(ground).flatMap(([n, bg]): Pair[] => {
-    const inside = blend(C.zone, bg, 0.2) // the zone is a blue layer over the ground
+    const inside = blend(C.zone, bg, ZONE_FILL.task) // the zone is a blue layer over the ground
     return [[`zone outline on ${n}`, C.zone, bg], [`flown route on ${n}`, C.ok, bg], [`flown route on ${n} in the zone`, C.ok, inside], [`lost device on ${n}`, C.danger, bg], [`waypoint after a lost link on ${n}`, PORT.plannedDim, inside]]
   }), 3)
+})
+
+test('a screening result changes the zone at a glance, and the planned route on it stays readable', () => {
+  const at = (bg: string, a: number) => blend(C.zone, bg, a)
+  assert.ok(contrast(at(PORT.land, ZONE_FILL.screened), at(PORT.land, ZONE_FILL.rest)) >= 1.5)
+  check([PORT.land, PORT.road, ...PORT.blocks].map((bg): Pair => [`planned route on ${bg}`, C.ink, at(bg, ZONE_FILL.screened)]), 4.5)
+})
+
+test('the classes of a device that does not fit use the strengths checked here', () => {
+  const source = readFileSync('components/device.tsx', 'utf8')
+  assert.ok(source.includes(`border-soft/${FAINT.online * 100} text-soft/${FAINT.online * 100}`) && source.includes(`text-off/[${String(FAINT.offline).slice(1)}]`))
 })
 
 test('the map is clearly lighter than the panels', () => {
@@ -81,6 +92,8 @@ test('selected state, input edges and device circles are at least 3:1', () => {
     ['task outline on land', C.zone, PORT.land],
     ['online circle', C.soft, C.label],
     ['online circle, dimmed', blend(C.soft, C.label, 0.6), C.label],
+    ['online circle and icon, not eligible', blend(C.soft, C.label, FAINT.online), C.label],
+    ['offline circle and icon, not eligible', blend(C.off, C.label, FAINT.offline), C.label],
     ['lost circle', C.danger, C.label],
     ['icon of the device being looked at', C.label, C.ink],
     ['device being looked at, on land', C.ink, PORT.land],

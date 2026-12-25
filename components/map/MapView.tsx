@@ -1,10 +1,10 @@
 'use client'
 
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Battery, Connection, RING, RING_DIM } from '@/components/device'
+import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Battery, Connection, RING, RING_DIM, RING_FAINT } from '@/components/device'
 import { STYLE } from '@/components/styles'
 import { ICONS, Icon } from '@/components/ui'
-import { COLORS } from '@/lib/colors'
+import { COLORS, ZONE_FILL } from '@/lib/colors'
 import { distToPolygon, insidePolygon } from '@/lib/geo'
 import { LABEL_GAP, flyingLabel, placeCard, placeLabel, type Rect } from '@/lib/placement'
 import { MODE_LABEL, connectionOf, currentRoute, progressInfo, PHASE_LABEL, emphasised, formatStart, mapTag, sameRef } from '@/lib/rules'
@@ -73,6 +73,13 @@ export function MapView({ insets: panels, onAddContext, narrow, sheet }: Props) 
   const emph = emphasised(state)
   const dimmed = (r: EntityRef) => emph.length > 0 && !emph.some((e) => sameRef(e, r)) && !sameRef(selected, r)
   const zonePts = zone.polygon.map(project)
+  /** A screening result is on screen and nothing has been sent out yet. */
+  const screened = !!analysis && state.execution.phase === 'idle'
+  const zoneWidth = Math.max(...zonePts.map((p) => p.x)) - Math.min(...zonePts.map((p) => p.x))
+  // Counts screening results. The hint plays when the count changes, so later choices about the task do not repeat it.
+  const result = useRef({ analysis, count: 0 })
+  if (result.current.analysis !== analysis) result.current = { analysis, count: result.current.count + 1 }
+  const hint = analysis ? result.current.count : null
   const zoneOn = emph.length > 0 || sameRef(selected, ZONE_REF)
   const selectedDevice = selected?.kind === 'device' ? devices.find((d) => d.id === selected.id)! : null
 
@@ -175,13 +182,14 @@ export function MapView({ insets: panels, onAddContext, narrow, sheet }: Props) 
               data-hit
               d={`${toPath(zonePts)} Z`}
               onClick={() => dispatch({ type: 'focus', target: ZONE_REF })}
-              className="cursor-pointer transition-[fill-opacity]"
+              className="cursor-pointer transition-[fill-opacity,stroke-width] duration-300"
               fill={COLORS.zone}
-              fillOpacity={zoneOn ? 0.2 : 0.09}
+              fillOpacity={screened ? ZONE_FILL.screened : zoneOn ? ZONE_FILL.task : ZONE_FILL.rest}
               stroke={COLORS.zone}
-              strokeWidth={zoneOn ? 2.5 : 1.75}
+              strokeWidth={screened ? 3.5 : zoneOn ? 2.5 : 1.75}
               strokeDasharray="9 6"
             />
+            {hint !== null && <path key={hint} d={`${toPath(zonePts)} Z`} className="ping-zone pointer-events-none" style={{ '--grow': 1 + 56 / zoneWidth } as CSSProperties} fill="none" stroke={COLORS.zone} strokeWidth="3" />}
             {route && <RouteLayer small={crowded} route={route} execution={state.execution} project={project} />}
             {link && !route && (
               <path d={toPath([link.a, link.b])} stroke={COLORS.ink} strokeOpacity="0.7" strokeWidth="1.5" strokeDasharray="3 5" fill="none" />
@@ -195,6 +203,7 @@ export function MapView({ insets: panels, onAddContext, narrow, sheet }: Props) 
             className="absolute left-0 top-0 whitespace-nowrap rounded-md bg-label px-2.5 py-1 text-[13px] font-semibold text-zone"
           >
             {zone.name}
+            {screened && !state.draft?.startTime && <span className="font-normal text-ink"> · 巡检区域</span>}
             {route && state.draft && !crowded && (
               <span className="ml-2 font-normal tabular-nums text-ink">{state.execution.phase === 'idle' || state.execution.phase === 'scheduled' ? formatStart(state.draft.startTime, now) : PHASE_LABEL[state.execution.phase]} · {MODE_LABEL[state.draft.mode]}</span>
             )}
@@ -224,6 +233,8 @@ export function MapView({ insets: panels, onAddContext, narrow, sheet }: Props) 
                 at={project(d.position)}
                 label={labelAt[d.id]}
                 dimmed={dimmed(r)}
+                screened={screened}
+                hint={analysis?.verdicts.some((v) => v.deviceId === d.id && v.eligible) ? hint : null}
                 active={sameRef(selected, r)}
                 pulse={focus && sameRef(focus.target, r) ? focus.nonce : null}
                 onClick={() => dispatch({ type: 'focus', target: r })}
@@ -281,13 +292,13 @@ const TASK = '本次任务'
 const outline = (assigned: boolean, active: boolean) =>
   assigned ? `0 0 0 2px ${COLORS.label}, 0 0 0 4.5px ${COLORS.zone}` : active ? `0 0 0 2px ${COLORS.label}` : undefined
 
-function DeviceMarker(p: { device: Device; connection: ReturnType<typeof connectionOf>; tag: ReturnType<typeof mapTag>; assigned: boolean; flight: Execution | null; at: Point; label: Rect; dimmed: boolean; active: boolean; crowded: boolean; /** Room for the short result under the label. Phones show it only for the task that runs or the device being looked at. */ tagged: boolean; pulse: number | null; onClick: () => void }) {
+function DeviceMarker(p: { device: Device; connection: ReturnType<typeof connectionOf>; tag: ReturnType<typeof mapTag>; assigned: boolean; flight: Execution | null; at: Point; label: Rect; dimmed: boolean; /** Not sent out yet: devices that do not fit step back further. */ screened: boolean; /** Number of the screening result this device fits. */ hint: number | null; active: boolean; crowded: boolean; /** Room for the short result under the label. Phones show it only for the task that runs or the device being looked at. */ tagged: boolean; pulse: number | null; onClick: () => void }) {
   const { device: d } = p
   const moving = p.flight?.phase === 'transit' || p.flight?.phase === 'inspecting'
   const plain = p.crowded && !p.active
   const shown = p.tagged || moving || p.active || (p.assigned && p.flight?.phase !== 'idle')
   const tag = p.tag && shown ? { ...p.tag, text: moving || (p.crowded && p.tag.tone !== 'fit') ? p.tag.text.replace('本次任务 · ', '') : p.tag.text } : null
-  const ring = (p.dimmed ? RING_DIM : RING)[p.connection]
+  const ring = (!p.dimmed ? RING : p.screened ? RING_FAINT : RING_DIM)[p.connection]
   return (
     <button
       data-device={d.id}
@@ -297,6 +308,7 @@ function DeviceMarker(p: { device: Device; connection: ReturnType<typeof connect
       className={`absolute left-0 top-0 rounded-full focus-visible:outline-ink ${moving ? 'z-[1]' : ''}`}
     >
       <span className="relative block">
+        {p.hint !== null && <span key={`hint-${p.hint}`} className="ping-once absolute inset-0 rounded-full border-2 border-ink" />}
         {p.pulse !== null && <span key={p.pulse} className="ping-once absolute inset-0 rounded-full border-2 border-ink" />}
         {moving && (
           <svg className="absolute -inset-4" viewBox="-35 -35 70 70" aria-hidden>

@@ -6,7 +6,7 @@ export type NoteBlock =
   | { kind: 'table'; head: string[]; rows: string[][] }
   | Pictures
 /** `about` says what the pictures show when no caption is printed above them. `stacked` puts them one above the other, at full width. */
-export type Pictures = { kind: 'pictures'; caption?: string; about?: string; stacked?: 'always'; items: { label: string; file: string }[] }
+export type Pictures = { kind: 'pictures'; caption?: string; about?: string; stacked?: 'always'; /** Printed under the last picture. */ note?: string; items: { label: string; file: string }[] }
 export type NoteSection = { title: string; blocks: NoteBlock[] }
 
 export const NOTES_INTRO =
@@ -32,7 +32,7 @@ export const HIGHLIGHTS: NoteSection = {
     { kind: 'pictures', about: '设备失联后的处理', stacked: 'always', items: [{ label: '现在', file: 'offline-now.webp' }] },
     { kind: 'p', text: '② 圆圈不用绿色，把绿色留给“符合条件”' },
     { kind: 'p', text: '原来在线设备的圆圈和字母都是绿色，“符合”是白色。AI 认为绿色只该表示设备状态，几轮 AI 评审也没有指出问题。我用新用户的眼光重看，发现设备 B 不符合条件，却有一大圈绿色，容易让人以为它能派。所以圆圈改成浅灰，里面换成无人机图标，绿色只用在在线小圆点、“符合条件”和任务进度上。' },
-    { kind: 'pictures', about: '按“在线且电量超过 50%”筛选后', stacked: 'always', items: [{ label: '修改前：B 不符合条件，圆圈却是绿色', file: 'green-before.webp' }, { label: '修改后：只有 A 的“符合条件”是绿色', file: 'green-after.webp' }] },
+    { kind: 'pictures', about: '按“在线且电量超过 50%”筛选后', stacked: 'always', note: 'A区 的突出效果是后来另外加强的，和这处修改无关。', items: [{ label: '修改前：B 不符合条件，圆圈却是绿色', file: 'green-before.webp' }, { label: '修改后：只有 A 的“符合条件”是绿色', file: 'green-after.webp' }] },
     { kind: 'p', text: '③ 顶栏从两行改成一行' },
     { kind: 'p', text: 'AI 建议调整间距。我认为只要是两行就会挤，问题不在间距，决定改成一行。任务状态在地图和对话里已经有了，AI 建议去掉这部分重复内容，我同意。改完我发现 logo 和设备圆圈显得大，又调小了一档。' },
     { kind: 'pictures', about: '顶栏从两行改成一行', stacked: 'always', items: [{ label: '修改前', file: 'topbar-before.webp' }, { label: '修改后', file: 'topbar-after.webp' }] },

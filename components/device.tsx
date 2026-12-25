@@ -10,6 +10,8 @@ const WORD = { online: '', offline: 'text-off', lost: 'text-danger' }
 export const RING = { online: 'border-soft text-soft', offline: 'border-off border-dashed text-off', lost: 'border-danger border-dashed text-danger' }
 /** Devices outside the task step back through a weaker circle. Their text keeps full contrast. */
 export const RING_DIM = { online: 'border-soft/60 text-soft', offline: 'border-off/70 border-dashed text-off', lost: RING.lost }
+/** Not eligible in the screening result that is on screen: circle and icon together. Strengths are checked in colors.test.ts. */
+export const RING_FAINT = { online: 'border-soft/45 text-soft/45', offline: 'border-off/[.55] border-dashed text-off/[.55]', lost: RING.lost }
 
 /** Not connected: gray if it was so before the task, red if it happened during the task. Six even dashes. Drawn as SVG, because Safari fits only two dashes into a CSS border this small. */
 const OfflineDot = () => (

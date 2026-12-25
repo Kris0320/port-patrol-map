@@ -3,7 +3,7 @@ import test from 'node:test'
 import { PROMPTS, SAMPLE_REQUEST } from '@/data/seed'
 import type { AIReply, AppState, EntityRef } from '@/types/schema'
 import { respond } from './mock-ai'
-import { batteryLow, connectionOf, currentRoute, fleetSummary, mapTag, preflight } from './rules'
+import { batteryLow, connectionOf, currentRoute, emphasised, fleetSummary, mapTag, preflight } from './rules'
 import { initialState, reducer } from './store'
 import { readTime } from './time'
 
@@ -302,4 +302,22 @@ test('the counts on phones follow online and offline devices as they are now', (
   const lost = execute(say(say({ ...initialState, scenario: 'offline' }, SAMPLE_REQUEST), '现在'))
   assert.equal(count(lost), '1 台在线 · 2 台离线')
   assert.equal(count(reducer(reducer(lost, { type: 'reconnect' }), { type: 'reconnected' })), '2 台在线 · 1 台离线')
+})
+
+test('until the task is sent out every eligible device stands out, afterwards only the one in the task', () => {
+  const ids = (s: AppState) => emphasised(s).map((r) => r.id)
+  const s = say(initialState, PROMPTS[2])
+  assert.deepEqual(ids(s), ['A', 'B', 'zoneA'])
+  assert.deepEqual(ids(say(initialState, '用电量超过95%的设备巡检A区')), ['zoneA'])
+  assert.deepEqual(ids(reducer(s, { type: 'confirm', now: NOW })), ['A', 'zoneA'])
+})
+
+test('only a new screening makes a new result, so the hint on the map does not repeat', () => {
+  const s = say(initialState, SAMPLE_REQUEST)
+  let t = say(s, '10分钟后')
+  t = reducer(t, { type: 'patchDraft', patch: { deviceId: 'B' } })
+  t = reducer(t, { type: 'patchDraft', patch: { deviceId: 'A', mode: 'perimeter' } })
+  t = reducer(t, { type: 'focus', target: { kind: 'device', id: 'B' } })
+  assert.equal(t.analysis, s.analysis)
+  assert.notEqual(say(t, SAMPLE_REQUEST).analysis, s.analysis)
 })

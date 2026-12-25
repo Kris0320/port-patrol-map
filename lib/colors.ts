@@ -43,6 +43,11 @@ export const COLORS = {
   dangerPanel: '#2B1719',
 } as const
 
+/** Strength of the blue layer over the zone: at rest, during a task, and while a screening result waits to be sent out. */
+export const ZONE_FILL = { rest: 0.09, task: 0.2, screened: 0.36 }
+/** Circle and icon of a device that does not fit, over the dark circle. */
+export const FAINT = { online: 0.45, offline: 0.55 }
+
 /** Secondary buttons: a thin layer of ink over whatever is behind them, so they lift off any surface by the same amount. */
 export const LIFT = { rest: 0.08, hover: 0.15, edge: 0.1 }
 

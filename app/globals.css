@@ -30,6 +30,13 @@ body {
   to { transform: scale(2.4); opacity: 0; }
 }
 .ping-once { animation: ping-once 900ms ease-out 2 both; }
+/* The outline of the zone, moving outwards by the same number of pixels at any zoom. */
+@keyframes ping-zone {
+  from { transform: scale(1); opacity: 0.9; }
+  to { transform: scale(var(--grow)); opacity: 0; }
+}
+.ping-zone { transform-box: fill-box; transform-origin: center; animation: ping-zone 900ms ease-out 2 both; }
+@media (prefers-reduced-motion: reduce) { .ping-once, .ping-zone { display: none; } }
 
 @keyframes rise {
   from { transform: translateY(6px); opacity: 0; }

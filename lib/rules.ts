@@ -137,9 +137,9 @@ export function batteryLabel(d: Device) {
 /** Devices and zones the map should emphasise; everything else is dimmed. Empty = no emphasis. */
 export function emphasised(s: AppState): EntityRef[] {
   if (!s.analysis) return []
-  const ids = s.draft
-    ? [s.draft.deviceId]
-    : s.analysis.verdicts.filter((v) => v.eligible).map((v) => v.deviceId)
+  // Until the task is sent out, every device that fits stands out, not only the one picked for it.
+  const fits = s.analysis.verdicts.filter((v) => v.eligible).map((v) => v.deviceId)
+  const ids = !s.draft ? fits : s.execution.phase === 'idle' ? [...new Set([...fits, s.draft.deviceId])] : [s.draft.deviceId]
   return [...ids.map((id) => ({ kind: 'device' as const, id })), { kind: 'zone', id: 'zoneA' }]
 }
 
