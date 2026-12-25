@@ -308,7 +308,7 @@ function DeviceMarker(p: { device: Device; connection: ReturnType<typeof connect
       className={`absolute left-0 top-0 rounded-full focus-visible:outline-ink ${moving ? 'z-[1]' : ''}`}
     >
       <span className="relative block">
-        {p.hint !== null && <span key={`hint-${p.hint}`} className="ping-once absolute inset-0 rounded-full border-2 border-ink" />}
+        {p.hint !== null && <span key={`hint-${p.hint}`} className="ping-result absolute inset-0 rounded-full border-2 border-ink" />}
         {p.pulse !== null && <span key={p.pulse} className="ping-once absolute inset-0 rounded-full border-2 border-ink" />}
         {moving && (
           <svg className="absolute -inset-4" viewBox="-35 -35 70 70" aria-hidden>
