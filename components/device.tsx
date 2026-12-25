@@ -4,7 +4,6 @@ import { batteryLabel, batteryLow, connectionOf } from '@/lib/rules'
 import { useStore } from '@/lib/store'
 import type { Device } from '@/types/schema'
 
-const DOT = { online: 'bg-ok', lost: 'bg-danger' }
 const WORD = { online: '', offline: 'text-off', lost: 'text-danger' }
 
 /** Device circle, on the map and in the top bar: a drone icon, so it says what the object is. Neutral while online: a big green circle reads as "this one fits". Only a missing connection changes its look. */
@@ -12,7 +11,7 @@ export const RING = { online: 'border-soft text-soft', offline: 'border-off bord
 /** Devices outside the task step back through a weaker circle. Their text keeps full contrast. */
 export const RING_DIM = { online: 'border-soft/60 text-soft', offline: 'border-off/70 border-dashed text-off', lost: RING.lost }
 
-/** Six even dashes. Drawn as SVG, because Safari fits only two dashes into a CSS border this small. */
+/** Not connected: gray if it was so before the task, red if it happened during the task. Six even dashes. Drawn as SVG, because Safari fits only two dashes into a CSS border this small. */
 const OfflineDot = () => (
   <svg width="8" height="8" viewBox="0 0 8 8" className="shrink-0" aria-hidden>
     <circle cx="4" cy="4" r="3.25" pathLength="12" strokeDasharray="1.2 0.8" fill="none" stroke="currentColor" strokeWidth="1.5" />
@@ -24,7 +23,7 @@ export function Connection({ device, dot = true }: { device: Device; dot?: boole
   const c = connectionOf(useStore().state, device)
   return (
     <span className={`inline-flex items-center gap-1.5 whitespace-nowrap ${WORD[c]}`}>
-      {dot && (c === 'offline' ? <OfflineDot /> : <span className={`h-2 w-2 shrink-0 rounded-full ${DOT[c]}`} />)}
+      {dot && (c === 'online' ? <span className="h-2 w-2 shrink-0 rounded-full bg-ok" /> : <OfflineDot />)}
       {c === 'online' ? '在线' : '离线'}
     </span>
   )

@@ -1,13 +1,16 @@
 import { readFileSync, writeFileSync } from 'node:fs'
-import { HIGHLIGHTS, NOTES, NOTES_INTRO, altOf, isHeading, type NoteBlock } from '../content/design-notes'
+import { BOLD, HIGHLIGHTS, NOTES, NOTES_INTRO, altOf, isHeading, type NoteBlock } from '../content/design-notes'
 
+// GitHub does not see ** as bold when a Chinese full stop comes before it and a word after it.
+const bold = (text: string) => text.replace(BOLD, '<strong>$1</strong>')
 const block = (b: NoteBlock): string => {
-  if (b.kind === 'list') return b.items.map((i) => `- ${i}`).join('\n')
+  if (b.kind === 'quote') return `> ${b.source}：${b.text}`
+  if (b.kind === 'list') return b.items.map((i) => `- ${bold(i)}`).join('\n')
   if (b.kind === 'table') return [b.head, b.head.map(() => '---'), ...b.rows].map((r) => `| ${r.join(' | ')} |`).join('\n')
   if (b.kind === 'pictures') {
     const img = (i: (typeof b.items)[number]) => `![${altOf(b, i.label)}](public/notes/${i.file})`
     const caption = b.caption ? `**${b.caption}**\n\n` : ''
-    if (b.stacked === 'always') return caption + b.items.map((i) => `${i.label}\n\n${img(i)}`).join('\n\n')
+    if (b.stacked) return caption + b.items.map((i) => `${i.label}\n\n${img(i)}`).join('\n\n')
     return `${caption}| ${b.items.map((i) => i.label).join(' | ')} |\n|${'---|'.repeat(b.items.length)}\n| ${b.items.map(img).join(' | ')} |`
   }
   return isHeading(b.text) ? `### ${b.text}` : b.text
@@ -25,8 +28,7 @@ const fold = (summary: string, content: string) => `<details>\n<summary>${summar
 
 const [tips] = notes('怎么体验')
 const user = notes('为谁设计，解决什么问题').filter((b) => b.kind === 'table')
-// The first line tells two parts of the page apart; the titles here already do.
-const changes = notes('个人修改与验证').slice(1)
+const [opening, ...changes] = notes('个人修改与验证')
 const facts = changes.filter((b) => b.kind === 'p' && /^(用时|自动测试)/.test(b.text))
 const more = changes.filter((b) => b.kind === 'p' && b.text.startsWith('其他修改'))
 if (tips.kind !== 'list' || user.length !== 1 || facts.length !== 2 || more.length !== 1) throw new Error('The notes changed: check how README.md is put together')
@@ -89,7 +91,7 @@ ${join(notes('AI 工具使用'))}
 
 ## 个人修改与验证
 
-前面三处是 AI 提了建议、我没有照做；这里是我自己试用时发现的问题，以及怎么验证。
+${block(opening)}
 
 ${join(facts)}
 

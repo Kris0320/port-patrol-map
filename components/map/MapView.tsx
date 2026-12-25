@@ -6,7 +6,7 @@ import { STYLE } from '@/components/styles'
 import { ICONS, Icon } from '@/components/ui'
 import { COLORS } from '@/lib/colors'
 import { distToPolygon, insidePolygon } from '@/lib/geo'
-import { LABEL_GAP, placeCard, placeLabel, type Rect } from '@/lib/placement'
+import { LABEL_GAP, flyingLabel, placeCard, placeLabel, type Rect } from '@/lib/placement'
 import { MODE_LABEL, connectionOf, currentRoute, progressInfo, PHASE_LABEL, emphasised, formatStart, mapTag, sameRef } from '@/lib/rules'
 import type { Level } from '@/lib/sheet'
 import { useStore } from '@/lib/store'
@@ -95,7 +95,7 @@ export function MapView({ insets: panels, onAddContext, narrow, sheet }: Props) 
   const crowded = tight && (cam?.k ?? 1) < 0.6
   const flying = (d: Device) => state.draft?.deviceId === d.id && (state.execution.phase === 'transit' || state.execution.phase === 'inspecting')
 
-  /** Labels keep off the waypoint numbers, the zone and berth names, and each other. The one in flight gives way to the rest. */
+  /** Labels keep off the waypoint numbers, the zone and berth names, and each other. The one in flight stays under its device, and the rest do not react to it. */
   const labelRects = (to: (p: Point) => Point) => {
     const box = (p: Point, r: number): Rect => ({ x: p.x - r, y: p.y - r, w: 2 * r, h: 2 * r })
     const free = { x: insets.left, y: insets.top, w: size.w - insets.left - insets.right, h: size.h - insets.top - insets.bottom }
@@ -110,9 +110,11 @@ export function MapView({ insets: panels, onAddContext, narrow, sheet }: Props) 
       blocks.push({ ...a, w: c.x - a.x, h: c.y - a.y })
     }
     const placed: Record<string, Rect> = {}
-    for (const d of [...devices].sort((a, b) => Number(flying(a)) - Number(flying(b)))) {
-      const others = devices.filter((o) => o !== d).map((o) => box(to(o.position), 21))
-      placed[d.id] = placeLabel(to(d.position), labels[d.id] ?? { w: 0, h: 0 }, free, [...blocks, ...others])
+    for (const d of devices) {
+      const size = labels[d.id] ?? { w: 0, h: 0 }
+      if (flying(d)) { placed[d.id] = flyingLabel(to(d.position), size, free); continue }
+      const others = devices.filter((o) => o !== d && !flying(o)).map((o) => box(to(o.position), 21))
+      placed[d.id] = placeLabel(to(d.position), size, free, [...blocks, ...others])
       blocks.push(placed[d.id])
     }
     return placed
@@ -145,6 +147,12 @@ export function MapView({ insets: panels, onAddContext, narrow, sheet }: Props) 
   }
   const spot = cam && selected && !narrow ? cardAt() : null
   const labelAt = labelRects(project)
+  // Stopped, offline or done: the label looks for its spot once, for where the map comes to rest, not again on every frame on the way.
+  const stopped = state.execution.phase !== 'idle' && devices.find((d) => d.id === state.draft?.deviceId && !flying(d))
+  if (stopped) {
+    const now = project(stopped.position), then = projectGoal(stopped.position), spot = labelRects(projectGoal)[stopped.id]
+    labelAt[stopped.id] = { ...spot, x: spot.x - then.x + now.x, y: spot.y - then.y + now.y }
+  }
   const scale = scaleBar(cam?.k ?? 1)
 
   return (
@@ -286,7 +294,7 @@ function DeviceMarker(p: { device: Device; connection: ReturnType<typeof connect
       onClick={p.onClick}
       style={{ transform: `translate(${p.at.x}px, ${p.at.y}px) translate(-50%, -19px)`, outlineOffset: p.assigned ? 6.5 : 4 }}
       // Keyboard focus: a white circle outside the blue ring, so the two are never mistaken for each other.
-      className="absolute left-0 top-0 rounded-full focus-visible:outline-ink"
+      className={`absolute left-0 top-0 rounded-full focus-visible:outline-ink ${moving ? 'z-[1]' : ''}`}
     >
       <span className="relative block">
         {p.pulse !== null && <span key={p.pulse} className="ping-once absolute inset-0 rounded-full border-2 border-ink" />}
@@ -303,7 +311,12 @@ function DeviceMarker(p: { device: Device; connection: ReturnType<typeof connect
         </span>
       </span>
       {/* One label only while flying, so it covers as little of the route as possible. */}
-      <span data-label={d.id} className="absolute left-0 top-0 flex w-max flex-col items-center gap-0.5" style={{ transform: `translate(${p.label.x - p.at.x + 19}px, ${p.label.y - p.at.y + 19}px)` }}>
+      {/* Placed by its centre, so a longer text grows to both sides. Once the task runs, a new spot is reached by gliding. */}
+      <span
+        data-label={d.id}
+        className={`absolute left-1/2 top-0 flex w-max flex-col items-center gap-0.5 ${p.flight && p.flight.phase !== 'idle' ? 'transition-[translate] duration-200 ease-out motion-reduce:transition-none' : ''}`}
+        style={{ translate: `${(p.label.x + p.label.w / 2 - p.at.x).toFixed(2)}px ${(p.label.y - p.at.y + 19).toFixed(2)}px`, transform: 'translateX(-50%)' }}
+      >
         {!moving && <span className="flex items-center gap-1.5 whitespace-nowrap rounded-md bg-label px-2 py-1 text-xs">
           <span className="font-medium text-ink">{d.name}</span>
           {!plain && <Connection device={d} />}

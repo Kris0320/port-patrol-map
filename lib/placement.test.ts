@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { LABEL_GAP, covered, placeCard, placeLabel, type Obstacles, type Rect } from './placement'
+import { LABEL_GAP, covered, flyingLabel, placeCard, placeLabel, type Obstacles, type Rect } from './placement'
 
 const zone = [{ x: 500, y: 100 }, { x: 800, y: 100 }, { x: 800, y: 300 }, { x: 500, y: 300 }]
 const none: Obstacles = { route: [], waypoints: [], zone, others: [] }
@@ -65,7 +65,7 @@ test('a label stays in view next to an edge', () => {
   assert.equal(low.y + low.h <= free.y + free.h, true)
 })
 
-test('on a small map with numbers close together, a flying label clears all of them along the whole route', () => {
+test('on a small map with numbers close together, a label clears all of them wherever on the route the device stopped', () => {
   const rows = [0, 1, 2, 3, 4]
   const numbers = rows.flatMap((i) => [dot(200, 300 + i * 18, 9), dot(290, 300 + i * 18, 9)])
   for (const i of rows)
@@ -73,4 +73,18 @@ test('on a small map with numbers close together, a flying label clears all of t
       const r = placeLabel({ x, y: 300 + i * 18 }, tag, { x: 8, y: 86, w: 374, h: 560 }, numbers)
       assert.equal(numbers.some((n) => touches(r, n)), false, `row ${i}, x ${x}`)
     }
+})
+
+test('in flight the label stays centred below the device, whatever is there', () => {
+  for (let x = 200; x <= 700; x += 7) assert.deepEqual(flyingLabel({ x, y: 300 }, tag, free), { x: x - tag.w / 2, y: 300 + LABEL_GAP, ...tag })
+})
+
+test('near an edge a flying label moves by no more than the device does, and never leaves it', () => {
+  let last = flyingLabel({ x: 200, y: 300 }, tag, free)
+  for (let x = 199; x >= free.x; x--) {
+    const r = flyingLabel({ x, y: 300 }, tag, free)
+    assert.ok(Math.abs(r.x - last.x) <= 1 && r.x >= free.x && r.x <= x && r.x + r.w >= x)
+    last = r
+  }
+  assert.equal(flyingLabel({ x: 400, y: free.y + free.h - 20 }, tag, free).y + tag.h < free.y + free.h - 20, true)
 })

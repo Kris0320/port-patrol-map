@@ -3,18 +3,18 @@
 import { useEffect, useRef, useState } from 'react'
 import { ICONS, Icon } from '@/components/ui'
 import { STYLE } from '@/components/styles'
-import { HIGHLIGHTS, HIGHLIGHT_LINKS, LINK, NOTES, NOTES_INTRO, altOf, isHeading, onGitHub, type NoteBlock, type Pictures } from '@/content/design-notes'
+import { BOLD, HIGHLIGHTS, HIGHLIGHT_LINKS, LINK, NOTES, NOTES_INTRO, altOf, isHeading, onGitHub, type NoteBlock, type Pictures } from '@/content/design-notes'
 import { ImageViewer, type Picture } from './ImageViewer'
 
 const zoomable = (b: Pictures) => b.items.map((i) => ({ ...i, src: `/notes/large/${i.file}`, alt: altOf(b, i.label) }))
 type Zoom = { pictures: Picture[]; index: number }
 const NONE: Picture[] = []
 
-/** Text with [words](path) turned into links to the file on GitHub. Splitting by LINK gives text, words, path, text, and so on. */
+/** Text with **words** in bold and [words](path) turned into links to the file on GitHub. Splitting by LINK gives text, words, path, text, and so on. */
 const Text = ({ children }: { children: string }) => (
   <>
     {children.split(LINK).map((part, i, all) =>
-      i % 3 === 0 ? part : i % 3 === 1 ? (
+      i % 3 === 0 ? part.split(BOLD).map((t, j) => (j % 2 ? <strong key={`${i}-${j}`} className="font-semibold text-ink">{t}</strong> : t)) : i % 3 === 1 ? (
         <a key={i} href={onGitHub(all[i + 1])} target="_blank" rel="noreferrer" title="在 GitHub 打开（新标签页）" className={`underline underline-offset-2 ${STYLE.link}`}>{part}</a>
       ) : null,
     )}
@@ -39,6 +39,13 @@ function Block({ block: b, onZoom }: { block: NoteBlock; onZoom: (zoom: Zoom) =>
           ))}
         </tbody>
       </table>
+    )
+  if (b.kind === 'quote')
+    return (
+      <blockquote className="border-l-2 border-line pl-4">
+        <p className="text-[13px] text-muted">{b.source}：</p>
+        <p>{b.text}</p>
+      </blockquote>
     )
   if (b.kind === 'pictures') {
     const pictures = zoomable(b)

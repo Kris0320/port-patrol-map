@@ -106,3 +106,15 @@ export function placeLabel(at: Point, size: { w: number; h: number }, free: Rect
   for (let d = 4; d <= FAR; d += 4) if (row(at.y + LABEL_GAP + d) || row(at.y - LABEL_GAP - h - d)) return best!
   return best!
 }
+
+/**
+ * The label of a device in flight: always centred right below its circle, whatever it covers, so it
+ * moves with the device and never hops around it. Near the edge of the free area it slides inwards,
+ * and where there is no room below it goes above.
+ */
+export function flyingLabel(at: Point, { w, h }: { w: number; h: number }, free: Rect): Rect {
+  const x = clamp(clamp(at.x - w / 2, free.x, free.x + free.w - w), at.x - w, at.x)
+  const below = at.y + LABEL_GAP
+  const above = at.y - LABEL_GAP - h
+  return { x, y: below + h > free.y + free.h && above >= free.y ? above : below, w, h }
+}
